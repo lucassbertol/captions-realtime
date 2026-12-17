@@ -35,3 +35,13 @@ def route(src: str, tgt: str) -> list[models.Item]:
 
 def missing_for(src: str, tgt: str) -> list[models.Item]:
     return [it for it in ocr_items(src) + route(src, tgt) if not models.installed(it)]
+
+
+def source_ready(src: str) -> bool:
+    """Readers and the src -> English step are downloaded."""
+    return not [it for it in ocr_items(src) + route(src, "en") if not models.installed(it)]
+
+
+def target_ready(tgt: str) -> bool:
+    """The English -> tgt step is downloaded."""
+    return all(models.installed(it) for it in route("en", tgt))

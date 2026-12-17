@@ -1,4 +1,4 @@
-"""Control window: start/stop, audio source, subtitle look, history."""
+"""Control window: start/stop, mode (audio or screen subtitles), look, history."""
 import sys
 
 from PyQt5.QtCore import QRectF, Qt, QTimer
@@ -6,11 +6,13 @@ from PyQt5.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPen, QPixmap
 from PyQt5.QtNetwork import QLocalServer, QLocalSocket
 from PyQt5.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout,
                              QGroupBox, QHBoxLayout, QLabel, QMenu, QMessageBox, QPlainTextEdit,
-                             QProgressBar, QPushButton, QSlider, QSpinBox, QSystemTrayIcon,
+                             QProgressBar, QPushButton, QRadioButton, QSlider, QSpinBox,
+                             QSystemTrayIcon,
                              QToolButton, QVBoxLayout, QWidget)
 
-from . import config, gpu, models
+from . import config, gpu, langs, models
 from .engine import Engine
+from .ocr_engine import OcrEngine
 from .overlay import Overlay
 
 DEVICES = [("auto", "Automático (GPU se houver)"), ("cuda", "GPU (NVIDIA)"), ("cpu", "CPU")]
@@ -68,12 +70,23 @@ def slider(lo: int, hi: int, value: int) -> QSlider:
     return s
 
 
+def screen_hint(src: str, tgt: str) -> str:
+    """What still has to be downloaded to read `src` subtitles into `tgt` ("" = nothing)."""
+    need = langs.missing_for(src, tgt)
+    if not need:
+        return ""
+    return (f"Para ler legendas em {langs.SOURCES[src]} e traduzir para {langs.TARGETS[tgt]}, "
+            "baixe: " + ", ".join(it.title for it in need) + ".")
+
+
 class MainWindow(QWidget):
     def __init__(self, app: QApplication):
         super().__init__()
         self.app = app
         self.cfg = config.load()
         self.engine = Engine()
+        self.ocr = OcrEngine()
+        self.can_cover = True
         self.overlay = Overlay(self.cfg["font_size"], self.cfg["show_en"],
                                self.cfg["margin"], bg_alpha=self.cfg["bg_alpha"],
                                max_words=self.cfg["max_words"], two_lines=self.cfg["two_lines"])
@@ -101,13 +114,25 @@ class MainWindow(QWidget):
 
         title = QLabel("Legenda ao vivo")
         title.setFont(QFont("Sans", 16, QFont.Weight.Bold))
-        sub = QLabel("Inglês → Português (BR) · grátis e offline")
-        sub.setStyleSheet("color:#9aa0a6")
+        self.sub = QLabel()
+        self.sub.setStyleSheet("color:#9aa0a6")
         head = QVBoxLayout()
         head.setSpacing(0)
         head.addWidget(title)
-        head.addWidget(sub)
+        head.addWidget(self.sub)
         root.addLayout(head)
+
+        modes = QHBoxLayout()
+        self.mode_audio = QRadioButton("Ouvir o áudio")
+        self.mode_screen = QRadioButton("Ler legenda da tela")
+        self.mode_audio.setToolTip("Reconhece a fala em inglês do vídeo e traduz.")
+        self.mode_screen.setToolTip("Lê a legenda que já vem gravada na imagem do vídeo e traduz.")
+        (self.mode_screen if self.cfg["mode"] == "screen" else self.mode_audio).setChecked(True)
+        modes.addWidget(QLabel("Modo:"))
+        modes.addWidget(self.mode_audio)
+        modes.addWidget(self.mode_screen)
+        modes.addStretch(1)
+        root.addLayout(modes)
 
         self.btn = QPushButton("▶  Iniciar legendas")
         self.btn.setMinimumHeight(48)
@@ -122,8 +147,32 @@ class MainWindow(QWidget):
         st.addWidget(self.status, 1)
         root.addLayout(st)
 
+        # screen subtitles
+        self.g_screen = QGroupBox("Leitura de tela")
+        fs = QFormLayout(self.g_screen)
+        self.ocr_src = QComboBox()
+        self.ocr_tgt = QComboBox()
+        self.manage_ocr = QPushButton("Modelos…")
+        self.manage_ocr.setToolTip("Baixar ou remover leitores de legenda e tradutores")
+        rs = QHBoxLayout(); rs.addWidget(self.ocr_src, 1); rs.addWidget(self.manage_ocr)
+        fs.addRow("Legenda em:", rs)
+        fs.addRow("Traduzir para:", self.ocr_tgt)
+        self._fill_langs()
+        self.pick_area = QPushButton("Marcar área da legenda")
+        self.area_lbl = QLabel()
+        self.area_lbl.setStyleSheet("color:#9aa0a6")
+        ra = QHBoxLayout(); ra.addWidget(self.pick_area); ra.addWidget(self.area_lbl, 1)
+        fs.addRow(ra)
+        self.cover = QCheckBox("Cobrir a legenda original")
+        self.cover.setChecked(self.cfg["ocr_cover"])
+        fs.addRow(self.cover)
+        self.ocr_timing = QLabel("—")
+        self.ocr_timing.setStyleSheet("color:#9aa0a6")
+        fs.addRow("Tempo:", self.ocr_timing)
+        root.addWidget(self.g_screen)
+
         # audio
-        g_audio = QGroupBox("Áudio")
+        g_audio = self.g_audio = QGroupBox("Áudio")
         fa = QFormLayout(g_audio)
         row = QHBoxLayout()
         self.source = QComboBox()
@@ -146,7 +195,7 @@ class MainWindow(QWidget):
 
         # look
         g_look = QGroupBox("Legenda na tela")
-        fl = QFormLayout(g_look)
+        fl = self.fl_look = QFormLayout(g_look)
         self.font_size = slider(16, 72, self.cfg["font_size"])
         self.font_lbl = QLabel()
         r1 = QHBoxLayout(); r1.addWidget(self.font_size, 1); r1.addWidget(self.font_lbl)
@@ -155,6 +204,7 @@ class MainWindow(QWidget):
         self.margin_lbl = QLabel()
         r2 = QHBoxLayout(); r2.addWidget(self.margin, 1); r2.addWidget(self.margin_lbl)
         fl.addRow("Altura:", r2)
+        self.audio_only = [r2]  # rows that only make sense in audio mode
         self.bg = slider(0, 255, self.cfg["bg_alpha"])
         self.bg_lbl = QLabel()
         r3 = QHBoxLayout(); r3.addWidget(self.bg, 1); r3.addWidget(self.bg_lbl)
@@ -168,6 +218,7 @@ class MainWindow(QWidget):
         self.max_words.setToolTip("Quando a legenda passa desse número de palavras, "
                                   "ela é apagada e começa uma nova.")
         fl.addRow("Máx. na tela:", self.max_words)
+        self.audio_only.append(self.max_words)
         self.show_en = QCheckBox("Mostrar o inglês também")
         self.show_en.setChecked(self.cfg["show_en"])
         self.preview = QPushButton("Ver exemplo")
@@ -177,13 +228,14 @@ class MainWindow(QWidget):
         self.two_lines = QCheckBox("Mostrar a frase anterior em cima (mais apagada)")
         self.two_lines.setChecked(self.cfg["two_lines"])
         fl.addRow(self.two_lines)
+        self.audio_only.append(self.two_lines)
         hk = QLabel("⌨  " + self.hotkey_text)
         hk.setStyleSheet("color:#9aa0a6")
         fl.addRow(hk)
         root.addWidget(g_look)
 
         # advanced
-        g_adv = QGroupBox("Reconhecimento de voz")
+        g_adv = self.g_adv = QGroupBox("Reconhecimento de voz")
         fv = QFormLayout(g_adv)
         self.model = QComboBox()
         self.manage = QPushButton("Modelos…")
@@ -228,6 +280,66 @@ class MainWindow(QWidget):
 
         self._fill_sources()
         self._update_labels()
+        self._mode_changed()
+
+    def _fill_langs(self):
+        for combo, names, key in ((self.ocr_src, langs.SOURCES, "ocr_src"),
+                                  (self.ocr_tgt, langs.TARGETS, "ocr_tgt")):
+            cur = combo.currentData() if combo.count() else self.cfg[key]
+            combo.blockSignals(True)
+            combo.clear()
+            for code, name in names.items():
+                combo.addItem(name, code)
+            combo.setCurrentIndex(max(0, combo.findData(cur)))
+            combo.blockSignals(False)
+        self._mark_missing()
+
+    def _mark_missing(self):
+        """Suffix "(baixar)" on languages whose models are not downloaded yet."""
+        for combo, names, ok in ((self.ocr_src, langs.SOURCES, langs.source_ready),
+                                 (self.ocr_tgt, langs.TARGETS, langs.target_ready)):
+            for i in range(combo.count()):
+                code = combo.itemData(i)
+                combo.setItemText(i, names[code] + ("" if ok(code) else "  (baixar)"))
+
+    def screen_mode(self) -> bool:
+        return self.mode_screen.isChecked()
+
+    def _mode_changed(self):
+        screen = self.screen_mode()
+        self.g_screen.setVisible(screen)
+        self.g_audio.setVisible(not screen)
+        self.g_adv.setVisible(not screen)
+        self.show_en.setVisible(not screen)
+        for field in self.audio_only:
+            label = self.fl_look.labelForField(field)
+            if label:
+                label.setVisible(not screen)
+            items = [field.itemAt(i).widget() for i in range(field.count())] \
+                if hasattr(field, "itemAt") else [field]
+            for wdg in items:
+                if wdg:
+                    wdg.setVisible(not screen)
+        if screen:
+            self.sub.setText(f"Legenda em {langs.SOURCES[self.ocr_src.currentData()]} → "
+                             f"{langs.TARGETS[self.ocr_tgt.currentData()]} · grátis e offline")
+        else:
+            self.sub.setText("Inglês → Português (BR) · grátis e offline")
+            self.overlay.audio_mode()
+        a = self.cfg["ocr_area"]
+        self.area_lbl.setText(f"{a[2]} × {a[3]} em ({a[0]}, {a[1]})" if a else "nenhuma área marcada")
+        self._save()
+
+    def _pick_area(self) -> bool:
+        from .region import select_area
+
+        self.hide()
+        area = select_area()
+        self.show_window()
+        if area:
+            self.cfg["ocr_area"] = list(area)
+            self._mode_changed()
+        return bool(area)
 
     def _fill_sources(self):
         from .audio import describe_monitors
@@ -271,8 +383,7 @@ class MainWindow(QWidget):
         self.max_words.valueChanged.connect(self._style_changed)
         self.two_lines.toggled.connect(self._style_changed)
         self.stable.toggled.connect(self._save)
-        self.preview.clicked.connect(
-            lambda: self.overlay.show_text(*SAMPLE, hide_after_ms=5000))
+        self.preview.clicked.connect(lambda: self._preview(5000))
         self.copy.clicked.connect(
             lambda: QApplication.clipboard().setText(self.history.toPlainText()))
         self.clear.clicked.connect(self.history.clear)
@@ -286,6 +397,18 @@ class MainWindow(QWidget):
         self.engine.timing.connect(
             lambda a, t: self.timing.setText(f"reconhecimento {a} ms · tradução {t} ms"))
 
+        self.mode_audio.toggled.connect(self._mode_changed)
+        for c in (self.ocr_src, self.ocr_tgt):
+            c.currentIndexChanged.connect(lambda _: (self._mark_missing(), self._mode_changed()))
+        self.cover.toggled.connect(self._save)
+        self.pick_area.clicked.connect(self._pick_area)
+        self.manage_ocr.clicked.connect(lambda: self.open_models())
+        self.ocr.status.connect(self._set_state)
+        self.ocr.text.connect(self._on_ocr_text)
+        self.ocr.covering.connect(lambda c: setattr(self, "can_cover", c))
+        self.ocr.timing.connect(
+            lambda a, t: self.ocr_timing.setText(f"leitura {a} ms · tradução {t} ms"))
+
     def _update_labels(self):
         self.font_lbl.setText(f"{self.font_size.value()} pt")
         self.margin_lbl.setText(f"{self.margin.value()} px")
@@ -296,9 +419,21 @@ class MainWindow(QWidget):
         self.overlay.set_style(self.font_size.value(), self.show_en.isChecked(),
                                self.margin.value(), self.bg.value(), self.max_words.value(),
                                self.two_lines.isChecked())
-        if not self.overlay.pt:
-            self.overlay.show_text(*SAMPLE, hide_after_ms=2500)
+        if not self.overlay.pt and not self.overlay.area_text:
+            self._preview(2500)
         self._save()
+
+    def _preview(self, ms: int):
+        """Sample subtitle where it will really appear (bottom band or the marked area)."""
+        area = self.cfg["ocr_area"]
+        if self.screen_mode() and area:
+            if self.ocr.running:
+                return
+            self.overlay.show_area(SAMPLE[0], SAMPLE[1], area, self.cover.isChecked())
+            QTimer.singleShot(ms, lambda: None if self.ocr.running else self.overlay.show_area(
+                "", "", area, self.cover.isChecked()))
+        else:
+            self.overlay.show_text(*SAMPLE, hide_after_ms=ms)
 
     def _save(self):
         self.cfg.update(
@@ -307,7 +442,9 @@ class MainWindow(QWidget):
             margin=self.margin.value(), bg_alpha=self.bg.value(),
             show_en=self.show_en.isChecked(), vad_threshold=round(1 - self.sens.value() / 100, 2),
             max_words=self.max_words.value(), two_lines=self.two_lines.isChecked(),
-            stable=self.stable.isChecked())
+            stable=self.stable.isChecked(), mode="screen" if self.screen_mode() else "audio",
+            ocr_src=self.ocr_src.currentData(), ocr_tgt=self.ocr_tgt.currentData(),
+            ocr_cover=self.cover.isChecked())
         try:
             config.save(self.cfg)
         except OSError:
@@ -341,10 +478,10 @@ class MainWindow(QWidget):
     def open_models(self, hint: str = ""):
         from .model_dialog import ModelDialog
 
-        if self.engine.running:
-            self.engine.stop()
+        self.stop_all()
         dlg = ModelDialog(self, hint)
         dlg.changed.connect(self._fill_models)
+        dlg.changed.connect(self._mark_missing)
         dlg.gpu_installed.connect(self._offer_restart)
         dlg.exec()
         self._fill_models()
@@ -362,8 +499,7 @@ class MainWindow(QWidget):
         import subprocess
 
         self.quitting = True
-        self.engine.stop()
-        self.engine.wait()
+        self.stop_all(wait=True)
         self._save()
         if getattr(self, "server", None):
             self.server.close()
@@ -374,11 +510,33 @@ class MainWindow(QWidget):
         subprocess.Popen(cmd, env=env, start_new_session=True)
         self.app.quit()
 
+    def running(self) -> bool:
+        return self.engine.running or self.ocr.running
+
+    def stop_all(self, wait: bool = False):
+        for e in (self.engine, self.ocr):
+            e.stop()
+            if wait:
+                e.wait()
+
     def toggle(self):
-        if self.engine.running:
-            self.engine.stop()
+        if self.running():
+            self.stop_all()
             self.btn.setEnabled(False)
             self.btn.setText("Parando…")
+        elif self.screen_mode():
+            self._save()
+            src, tgt = self.cfg["ocr_src"], self.cfg["ocr_tgt"]
+            hint = screen_hint(src, tgt)
+            if hint:
+                self.open_models(hint)
+                return
+            if not self.cfg["ocr_area"] and not self._pick_area():
+                return
+            self.history.appendPlainText(
+                f"— Lendo legendas em {langs.SOURCES[src]} → {langs.TARGETS[tgt]} —")
+            self.ocr.start(self.cfg["ocr_area"], src, tgt, self.cfg["device"],
+                           int(self.overlay.winId()), self.cfg["ocr_cover"])
         else:
             self._save()
             hint = self.missing_hint()
@@ -399,7 +557,8 @@ class MainWindow(QWidget):
             "QPushButton{background:%s;color:white;border-radius:8px}"
             "QPushButton:disabled{background:#444}" % ("#c0392b" if running else "#2e86de"))
         for w in (self.source, self.model, self.device, self.refresh, self.sens, self.stable,
-                  self.manage):
+                  self.manage, self.mode_audio, self.mode_screen, self.ocr_src, self.ocr_tgt,
+                  self.manage_ocr, self.pick_area, self.cover):
             w.setEnabled(not running)
         if not running:
             self.timing.setText("—")
@@ -417,6 +576,12 @@ class MainWindow(QWidget):
         self.meter.setStyleSheet("QProgressBar::chunk{background:%s}"
                                  % ("#2ecc71" if voice else "#2e86de"))
 
+    def _on_ocr_text(self, kind: str, out: str, orig: str):
+        cover = self.cfg["ocr_cover"] and self.can_cover
+        self.overlay.show_area(out if kind == "final" else "", orig, self.cfg["ocr_area"], cover)
+        if kind == "final":
+            self.history.appendPlainText(f"{out}\n    ↳ {orig}\n")
+
     def _on_text(self, kind: str, pt: str, en: str):
         self.overlay.show_text(pt, en, kind=kind)
         if kind == "final":
@@ -429,14 +594,13 @@ class MainWindow(QWidget):
 
     def quit(self):
         self.quitting = True
-        self.engine.stop()
-        self.engine.wait()
+        self.stop_all(wait=True)
         self._save()
         self.app.quit()
 
     def closeEvent(self, e):
         # while subtitles are running, closing hides to the tray instead of quitting
-        if not self.quitting and self.engine.running and self.tray:
+        if not self.quitting and self.running() and self.tray:
             e.ignore()
             self.hide()
             if not self.tray_hint_shown:
@@ -479,8 +643,10 @@ def main():
     server.listen(INSTANCE)
     server.newConnection.connect(lambda: (server.nextPendingConnection(), w.show_window()))
     w.server = server
-    if w.missing_hint():  # first run: guide the user to download what is needed
-        QTimer.singleShot(400, lambda: w.open_models(w.missing_hint()))
+    first = (screen_hint(w.cfg["ocr_src"], w.cfg["ocr_tgt"]) if w.screen_mode()
+             else w.missing_hint())
+    if first:  # first run: guide the user to download what is needed
+        QTimer.singleShot(400, lambda: w.open_models(first))
     import signal
     signal.signal(signal.SIGINT, lambda *_: w.quit())
     tick = QTimer()

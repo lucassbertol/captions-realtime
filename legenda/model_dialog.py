@@ -50,8 +50,14 @@ class ModelDialog(QDialog):
         grid = QVBoxLayout(body)
         grid.addWidget(self._section("Tradução"))
         grid.addLayout(self._row(models.TRANSLATOR))
-        grid.addWidget(self._section("Reconhecimento de voz (escolha pelo menos um)"))
+        grid.addWidget(self._section("Reconhecimento de voz (modo áudio · escolha pelo menos um)"))
         for it in models.SPEECH:
+            grid.addLayout(self._row(it))
+        grid.addWidget(self._section("Leitura de legendas na tela"))
+        for it in models.OCR:
+            grid.addLayout(self._row(it))
+        grid.addWidget(self._section("Tradutores para ler legendas"))
+        for it in sorted(models.OPUS, key=lambda i: not i.key.endswith("-en")):
             grid.addLayout(self._row(it))
         if models.has_nvidia_gpu():
             grid.addWidget(self._section("Placa de vídeo NVIDIA"))
