@@ -93,7 +93,7 @@ def test_running_disables_controls(win):
         assert not w.isEnabled(), w
     assert win.btn.isEnabled() and "Parar" in win.btn.text()
     win._set_state("stopped", "Parado")
-    assert win.source.isEnabled() and "Iniciar" in win.btn.text()
+    assert win.source.isEnabled() and "iniciar" in win.btn.text().lower()
 
 
 def test_no_symbol_characters(win):
@@ -172,3 +172,70 @@ def test_icon_files_are_private(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     d = theme._icon_dir()
     assert d.startswith(str(tmp_path)) and os.stat(d).st_mode & 0o077 == 0
+
+
+def _fake_installed(it):
+    p = models.path_of(it)
+    p.mkdir(parents=True, exist_ok=True)
+    (p / ".ok").write_text("ok")
+
+
+def test_button_says_install_when_missing(win):
+    assert "Instalar e iniciar" in win.btn.text()
+    assert win.ready_lbl.text().startswith("Falta baixar")
+
+
+def test_ready_line_updates_after_models_change(win):
+    _fake_installed(models.TRANSLATOR)
+    _fake_installed(models.speech_item("small.en"))
+    win._fill_models()
+    win._save()
+    assert win.ready_lbl.text() == "Tudo pronto" and "Iniciar legendas" in win.btn.text()
+    win.seg_screen.click()                      # screen mode: reader missing again
+    assert win.ready_lbl.text().startswith("Falta baixar") and "Instalar" in win.btn.text()
+
+
+def test_model_combo_lists_all_with_marks(win):
+    _fake_installed(models.speech_item("base.en"))
+    win._fill_models()
+    texts = [win.model.itemText(i) for i in range(win.model.count())]
+    assert len(texts) == len(models.SPEECH)
+    assert any(t.startswith("base.en") and "(baixar)" not in t for t in texts)
+    assert any(t.startswith("small.en") and t.endswith("(baixar)") for t in texts)
+
+
+def test_gpu_install_restarts_with_autostart(win, monkeypatch):
+    from PyQt5.QtWidgets import QDialog
+    calls = []
+
+    class FakeDialog:
+        def __init__(self, items, suggested=(), parent=None, **k):
+            calls.append([i.key for i in items])
+            self.installed_gpu = True
+
+        def exec(self):
+            return QDialog.Accepted
+
+    monkeypatch.setattr(gui, "InstallDialog", FakeDialog)
+    monkeypatch.setattr(win, "restart", lambda autostart=False: calls.append(("restart", autostart)))
+    win.toggle()
+    assert calls == [["opus-en-pt", "small.en"], ("restart", True)]
+
+
+def test_cancelled_install_does_not_start(win, monkeypatch):
+    from PyQt5.QtWidgets import QDialog
+
+    class FakeDialog:
+        installed_gpu = False
+
+        def __init__(self, *a, **k):
+            pass
+
+        def exec(self):
+            return QDialog.Rejected
+
+    monkeypatch.setattr(gui, "InstallDialog", FakeDialog)
+    started = []
+    monkeypatch.setattr(win.engine, "start", lambda *a, **k: started.append(1))
+    win.toggle()
+    assert not started and "Instalar e iniciar" in win.btn.text()

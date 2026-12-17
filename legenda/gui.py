@@ -4,13 +4,14 @@ import sys
 from PyQt5.QtCore import QRectF, QSize, Qt, QTimer
 from PyQt5.QtGui import QColor, QCursor, QFont, QIcon, QPainter, QPen, QPixmap
 from PyQt5.QtNetwork import QLocalServer, QLocalSocket
-from PyQt5.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame,
+from PyQt5.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFrame,
                              QHBoxLayout, QLabel, QMenu, QMessageBox, QPlainTextEdit,
                              QProgressBar, QPushButton, QRadioButton, QScrollArea, QSlider,
                              QSpinBox, QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget)
 
-from . import config, gpu, icons, langs, models, theme, winsize
+from . import config, gpu, icons, langs, models, needs, theme, winsize
 from .engine import Engine
+from .install_dialog import InstallDialog
 from .ocr_engine import OcrEngine
 from .overlay import Overlay
 
@@ -66,15 +67,6 @@ def slider(lo: int, hi: int, value: int) -> QSlider:
     return s
 
 
-def screen_hint(src: str, tgt: str) -> str:
-    """What still has to be downloaded to read `src` subtitles into `tgt` ("" = nothing)."""
-    need = langs.missing_for(src, tgt)
-    if not need:
-        return ""
-    return (f"Para ler legendas em {langs.SOURCES[src]} e traduzir para {langs.TARGETS[tgt]}, "
-            "baixe: " + ", ".join(it.title for it in need) + ".")
-
-
 class MainWindow(QWidget):
     def __init__(self, app: QApplication):
         super().__init__()
@@ -100,7 +92,7 @@ class MainWindow(QWidget):
         self._build()
         self._wire()
         self._make_tray()
-        self._set_state("stopped", "Parado — aperte Iniciar e dê play no vídeo")
+        self._set_state("stopped", "Parado — aperte o botão acima e dê play no vídeo")
 
     # ---------- layout ----------
     MAIN_W = 440      # main column (logical px; fonts in pt follow the system scale)
@@ -237,6 +229,17 @@ class MainWindow(QWidget):
         self.meter.setToolTip("Verde quando detecta voz, azul para outros sons")
         fa.addWidget(self.meter)
         root.addWidget(self.g_audio)
+
+        # what is still missing for the current choice
+        ready = QHBoxLayout()
+        ready.setSpacing(8)
+        self.ready_icon = QLabel()
+        self.ready_lbl = QLabel()
+        self.ready_lbl.setWordWrap(True)
+        self.ready_lbl.setObjectName("muted")
+        ready.addWidget(self.ready_icon, 0, Qt.AlignmentFlag.AlignTop)
+        ready.addWidget(self.ready_lbl, 1)
+        root.addLayout(ready)
 
         self.btn = QPushButton("Iniciar legendas")
         self.btn.setObjectName("primary")
@@ -639,31 +642,36 @@ class MainWindow(QWidget):
             config.save(self.cfg)
         except OSError:
             pass
+        self._update_ready()
+
+    def _update_ready(self):
+        """Status line under the mode card + Start/Install label for the current choice."""
+        missing = needs.needed(self.cfg)
+        self.missing = missing
+        self.ready_lbl.setText(needs.summary(missing))
+        dpr = self.devicePixelRatioF()
+        self.ready_icon.setPixmap(icons.pixmap("models", theme.MUTED, 16, dpr) if missing
+                                  else icons.pixmap("check", theme.OK, 16, dpr))
+        if not self.running() and self.btn.isEnabled():
+            self.btn.setText(self._start_text())
+
+    def _start_text(self) -> str:
+        return "  Instalar e iniciar" if getattr(self, "missing", None) else "  Iniciar legendas"
 
     def _fill_models(self):
         cur = self.model.currentData() or self.cfg["model"]
         self.model.blockSignals(True)
         self.model.clear()
         for it in models.SPEECH:
-            if models.installed(it):
-                self.model.addItem(f"{it.title} — {it.note}", it.key)
-        if not self.model.count():
-            self.model.addItem("nenhum modelo baixado: use o botão abaixo", "")
+            mark = "" if models.installed(it) else "  (baixar)"
+            self.model.addItem(f"{it.title} — {it.note}{mark}", it.key)
+            self.model.setItemData(self.model.count() - 1,
+                                   f"{it.title}: {it.note} · {needs.fmt_mb(it.size_mb)}",
+                                   Qt.ItemDataRole.ToolTipRole)
         i = self.model.findData(cur)
         self.model.setCurrentIndex(i if i >= 0 else 0)
         self.model.blockSignals(False)
         self.gpu_hint.setVisible(models.has_nvidia_gpu() and not gpu.libs_available())
-
-    def missing_hint(self) -> str:
-        """What still has to be downloaded before captions can start ("" = nothing)."""
-        need = []
-        if not models.installed(models.TRANSLATOR):
-            need.append("o Tradutor")
-        if not any(models.installed(it) for it in models.SPEECH):
-            need.append("um modelo de reconhecimento de voz (recomendado: small.en)")
-        if not need:
-            return ""
-        return "Para começar, baixe " + " e ".join(need) + "."
 
     def open_models(self, hint: str = ""):
         from .model_dialog import ModelDialog
@@ -684,7 +692,7 @@ class MainWindow(QWidget):
         ) == QMessageBox.StandardButton.Yes:
             self.restart()
 
-    def restart(self):
+    def restart(self, autostart: bool = False):
         import os
         import subprocess
 
@@ -696,7 +704,10 @@ class MainWindow(QWidget):
         appimage = os.environ.get("APPIMAGE")
         flags = ["-I"] if sys.flags.isolated else []
         cmd = [appimage] if appimage else [sys.executable, *flags, "-m", "legenda"]
-        env = {k: v for k, v in os.environ.items() if k != "LEGENDA_REEXEC"}
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("LEGENDA_REEXEC", "LEGENDA_AUTOSTART")}
+        if autostart:
+            env["LEGENDA_AUTOSTART"] = "1"  # start the subtitles right after the restart
         subprocess.Popen(cmd, env=env, start_new_session=True)
         self.app.quit()
 
@@ -714,13 +725,12 @@ class MainWindow(QWidget):
             self.stop_all()
             self.btn.setEnabled(False)
             self.btn.setText("Parando…")
-        elif self.screen_mode():
-            self._save()
+            return
+        self._save()
+        if not self._install_missing():
+            return
+        if self.screen_mode():
             src, tgt = self.cfg["ocr_src"], self.cfg["ocr_tgt"]
-            hint = screen_hint(src, tgt)
-            if hint:
-                self.open_models(hint)
-                return
             if not self.cfg["ocr_area"] and not self._pick_area():
                 return
             self.history.appendPlainText(
@@ -728,13 +738,23 @@ class MainWindow(QWidget):
             self.ocr.start(self.cfg["ocr_area"], src, tgt, self.cfg["device"],
                            int(self.overlay.winId()), self.cfg["ocr_cover"])
         else:
-            self._save()
-            hint = self.missing_hint()
-            if hint or not self.cfg["model"]:
-                self.open_models(hint or "Escolha um modelo de voz.")
-                return
             self.engine.start(self.cfg["source"] or None, self.cfg["model"],
                               self.cfg["device"], self.cfg["vad_threshold"], self.cfg["stable"])
+
+    def _install_missing(self) -> bool:
+        """Download what the current choice needs (after confirming). True = go on."""
+        missing = needs.needed(self.cfg)
+        if not missing:
+            return True
+        dlg = InstallDialog(missing, needs.suggested(self.cfg), self)
+        ok = dlg.exec() == QDialog.DialogCode.Accepted
+        self._fill_models()
+        self._mark_missing()
+        self._save()
+        if ok and dlg.installed_gpu:  # the GPU libraries load only in a new process
+            self.restart(autostart=True)
+            return False
+        return ok and not needs.needed(self.cfg)
 
     def _set_state(self, state: str, msg: str):
         color = STATE_COLORS.get(state, "#8a8f98")
@@ -742,7 +762,7 @@ class MainWindow(QWidget):
         self.status.setText(msg)
         running = state in ("loading", "listening")
         self.btn.setEnabled(True)
-        self.btn.setText("  Parar legendas" if running else "  Iniciar legendas")
+        self.btn.setText("  Parar legendas" if running else self._start_text())
         self.btn.setIcon(icons.icon("stop" if running else "play", "#ffffff", 18))
         self.btn.setProperty("running", running)
         self.btn.style().unpolish(self.btn)
@@ -870,10 +890,9 @@ def main():
     server.listen(INSTANCE)
     server.newConnection.connect(lambda: (server.nextPendingConnection(), w.show_window()))
     w.server = server
-    first = (screen_hint(w.cfg["ocr_src"], w.cfg["ocr_tgt"]) if w.screen_mode()
-             else w.missing_hint())
-    if first:  # first run: guide the user to download what is needed
-        QTimer.singleShot(400, lambda: w.open_models(first))
+    import os
+    if os.environ.pop("LEGENDA_AUTOSTART", None):  # restarted after installing the GPU pack
+        QTimer.singleShot(600, w.toggle)
     import signal
     signal.signal(signal.SIGINT, lambda *_: w.quit())
     tick = QTimer()
