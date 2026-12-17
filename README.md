@@ -3,7 +3,9 @@
 Ouve o som que o PC está tocando (filme, YouTube, VLC…) e mostra a tradução em
 português do Brasil como legenda na parte de baixo da tela. 100% grátis e offline.
 
-**Novo na 1.1:** modo **Ler legenda da tela**: lê a legenda que já vem gravada na
+**Novo na 1.2:** interface nova, mais simples, que cabe em qualquer tela.
+
+**Na 1.1:** modo **Ler legenda da tela**: lê a legenda que já vem gravada na
 imagem do vídeo (em inglês, espanhol, francês, alemão, italiano, russo, japonês,
 chinês ou coreano), traduz para a língua que você escolher e mostra a tradução
 cobrindo a original.
@@ -65,16 +67,22 @@ a original, a tradução aparece logo acima dela e o app avisa.
 Funciona melhor com legenda clara (branca ou amarela) com contorno.
 
 ## A janela
-- **Iniciar / Parar legendas**. A bolinha fica verde quando está ouvindo.
-- **Ouvir de**: saída de som (caixas de som, HDMI…). O medidor fica **verde quando
-  detecta voz** e azul para outros sons.
-- **Sensibilidade**: diminua se aparecerem legendas falsas em música; aumente se falas
-  baixas forem ignoradas.
-- **Legenda na tela**: tamanho, altura, fundo, máximo de palavras, mostrar o inglês,
-  mostrar a legenda anterior em cima. Tudo muda na hora ("Ver exemplo" mostra um teste).
-- **Modelo** + botão **Modelos…**: baixar, trocar ou remover modelos.
-- **Legenda mais estável**: só mostra palavras confirmadas (treme menos, +0,5 s).
-- **Histórico**: tudo o que foi traduzido, com o original.
+A tela principal mostra só o que se usa sempre; o resto fica em **Ajustes** (engrenagem).
+- **Modo**: *Ouvir o áudio* ou *Ler legenda da tela*.
+- **Ouvir de** (modo áudio): saída de som (caixas de som, HDMI…). O medidor fica
+  **verde quando detecta voz** e azul para outros sons.
+- **Iniciar / Parar legendas**. O ponto ao lado do estado fica verde quando está rodando.
+- **Histórico** (abre com um clique): tudo o que foi traduzido, com o original.
+- **Ajustes**:
+  - *Legenda na tela*: tamanho, altura, fundo, máximo de palavras, mostrar o inglês,
+    frase anterior em cima. Tudo muda na hora ("Ver exemplo" mostra um teste).
+  - *Reconhecimento de voz*: modelo, processar na GPU ou CPU, **sensibilidade** (diminua
+    se aparecerem legendas falsas em música; aumente se falas baixas forem ignoradas),
+    legenda mais estável, e o botão para baixar ou remover modelos.
+  - *Leitura de tela*: botão para baixar leitores e tradutores.
+
+A janela se ajusta ao tamanho da tela (cabe até em notebook pequeno) e lembra onde
+você a deixou.
 
 Configurações: `~/.config/legenda-ao-vivo/config.json`.
 Modelos e pacote de GPU: `~/.local/share/legenda-ao-vivo/`.
