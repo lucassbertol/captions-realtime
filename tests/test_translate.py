@@ -25,3 +25,28 @@ def test_each_sentence_translated_once_and_kept():
     assert t.translate("Hi there. How are") == "HI THERE. HOW ARE"
     assert t.translate("Hi there. How are you?") == "HI THERE. HOW ARE YOU?"
     assert calls == ["Hi there.", "How are", "How are you?"]
+
+
+def test_split_sentences_cjk():
+    from legenda.translate import split_sentences
+
+    assert split_sentences("你好。我很好！") == ["你好。", "我很好！"]
+
+
+def test_route_fn_chains_and_empty_is_identity():
+    from legenda.translate import route_fn
+
+    f = route_fn([lambda s: s + "1", lambda s: s + "2"])
+    assert f("a") == "a12"
+    assert route_fn([])("abc") == "abc"
+
+
+def test_make_translator_uses_prefix_only_for_pt(monkeypatch):
+    from legenda import translate
+
+    calls = []
+    monkeypatch.setattr(translate, "_opus_fn",
+                        lambda item, dev, prefix="": (calls.append((item.key, prefix)), lambda s: s)[1])
+    tr = translate.make_translator("ko", "pt", "cpu")
+    assert calls == [("opus-ko-en", ""), ("opus-en-pt", ">>pob<<")]
+    assert tr.translate("Olá.") == "Olá."
