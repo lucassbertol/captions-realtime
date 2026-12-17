@@ -93,6 +93,7 @@ class MainWindow(QWidget):
                             else self.hotkey.error)
         self.quitting = False
         self.tray_hint_shown = False
+        self._auto_h = None      # height the app chose (None = the user's: saved or resized)
 
         self.setWindowTitle("Legenda ao vivo")
         self.setWindowIcon(make_icon())
@@ -349,7 +350,7 @@ class MainWindow(QWidget):
         self.model.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLength)
         fv.addWidget(self._row("Modelo", self.model))
         self.gpu_hint = QLabel("Placa NVIDIA encontrada: baixe a \"Aceleração por placa NVIDIA\" "
-                               "em Modelos para ficar bem mais rápido.")
+                               "em Ajustes, botão Modelos de voz e tradutor, para ficar bem mais rápido.")
         self.gpu_hint.setWordWrap(True)
         self.gpu_hint.setObjectName("warn")
         fv.addWidget(self.gpu_hint)
@@ -441,20 +442,27 @@ class MainWindow(QWidget):
         self.hist_btn.setIcon(icons.icon("chevron-up" if show else "chevron-down", theme.TEXT, 18))
         self._fit_height()
 
-    def _fit_height(self, extra: int = 0):
-        """Window as tall as the main page needs (at most 85% of the screen), keeping it
-        on screen. Called when the content changes (mode, history)."""
-        if not self.isVisible() or self.isMaximized() or self.isFullScreen():
-            return
+    def _needed_height(self) -> int:
         self.page.layout().activate()
-        g, a = self.geometry(), self._avail()
-        cap = int(a.height() * winsize.MAX_FRACTION)
         need = self.page.sizeHint().height()
         if self.settings.isVisibleTo(self):  # the open settings panel wants room too
             need = max(need, self.settings.widget().sizeHint().height())
-        h = min(need + extra, cap)
+        return need
+
+    def _fit_height(self):
+        """Follow the content when it changes (mode, history, settings), up to 85% of the
+        screen. A height the user chose is kept unless the content needs more."""
+        if not self.isVisible() or self.isMaximized() or self.isFullScreen():
+            return
+        g, a = self.geometry(), self._avail()
+        want = min(self._needed_height(), int(a.height() * winsize.MAX_FRACTION))
+        user_sized = g.height() != self._auto_h  # restored or resized by the user
+        h = max(g.height(), want) if user_sized else want
+        if h == g.height():
+            return
         y = min(g.y(), a.y() + a.height() - h - 8)
         self.setGeometry(g.x(), max(a.y(), y), g.width(), h)
+        self._auto_h = h
 
     def main_width(self) -> int:
         """Window width without the settings panel (what is saved)."""
@@ -502,7 +510,9 @@ class MainWindow(QWidget):
             self.overlay.audio_mode()
         a = self.cfg["ocr_area"]
         self.area_lbl.setText(f"{a[2]} × {a[3]} px" if a else "nenhuma área marcada")
-        self._fit_height()
+        if screen != getattr(self, "_last_mode", None):  # languages/area: same content size
+            self._last_mode = screen
+            self._fit_height()
         self._save()
 
     def _pick_area(self) -> bool:
@@ -638,7 +648,7 @@ class MainWindow(QWidget):
             if models.installed(it):
                 self.model.addItem(f"{it.title} — {it.note}", it.key)
         if not self.model.count():
-            self.model.addItem("nenhum modelo baixado — clique em Modelos…", "")
+            self.model.addItem("nenhum modelo baixado: use o botão abaixo", "")
         i = self.model.findData(cur)
         self.model.setCurrentIndex(i if i >= 0 else 0)
         self.model.blockSignals(False)
@@ -783,19 +793,29 @@ class MainWindow(QWidget):
         if geo is None:
             scr = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
             a = scr.availableGeometry()
-            hint = self.sizeHint()
-            geo = winsize.initial_geometry(max(hint.width(), self.MAIN_W), hint.height(),
+            geo = winsize.initial_geometry(self.MAIN_W, self._needed_height(),
                                            (a.x(), a.y(), a.width(), a.height()))
+            self._auto_h = geo[3]
         self.setGeometry(*geo)
 
-    def _remember_geometry(self):
-        if self.isVisible() and not self.isMinimized():
+    # size and position are tracked while visible, so hiding to the tray keeps them
+    def _track_geometry(self):
+        if (self.isVisible() and not self.isMinimized() and not self.isMaximized()
+                and not self.settings.isVisibleTo(self)):
             g = self.geometry()
-            self.cfg["window"] = [g.x(), g.y(), self.main_width(), g.height()]
+            self._geo = [g.x(), g.y(), g.width(), g.height()]
 
-    def hideEvent(self, e):
-        self._remember_geometry()
-        super().hideEvent(e)
+    def moveEvent(self, e):
+        self._track_geometry()
+        super().moveEvent(e)
+
+    def resizeEvent(self, e):
+        self._track_geometry()
+        super().resizeEvent(e)
+
+    def _remember_geometry(self):
+        if getattr(self, "_geo", None):
+            self.cfg["window"] = list(self._geo)
 
     def quit(self):
         self._remember_geometry()

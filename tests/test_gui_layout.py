@@ -122,3 +122,53 @@ def test_theme_draws_check_and_arrow():
     qss = _APP.styleSheet()
     assert "QCheckBox::indicator:checked" in qss and "check.svg" in qss
     assert "QComboBox::down-arrow" in qss and "chevron-down.svg" in qss
+
+
+def test_first_open_fits_screen_mode_content(win):
+    win.mode_screen.setChecked(True)
+    win.cfg["window"] = []
+    win.place_window()
+    win.show()
+    _APP.processEvents()
+    bottom = win.btn.mapTo(win.page, win.btn.rect().bottomLeft()).y()
+    assert bottom <= win.main_scroll.viewport().height()
+    win.hide()
+
+
+def test_geometry_remembered_when_hidden_to_tray(win):
+    win.show()
+    win.setGeometry(100, 120, 460, 500)
+    _APP.processEvents()
+    win.hide()                                  # e.g. closed to the tray while running
+    win.cfg["window"] = []
+    win.quit = lambda: None
+    win._remember_geometry()
+    assert win.cfg["window"] == [100, 120, 460, 500]
+
+
+def test_user_height_kept_on_language_change(win):
+    win.mode_screen.setChecked(True)
+    win.show()
+    win.resize(440, 700)
+    _APP.processEvents()
+    win.ocr_tgt.setCurrentIndex(2)
+    _APP.processEvents()
+    assert win.height() == 700
+    win.mode_audio.setChecked(True)              # less content: keep the user's size
+    _APP.processEvents()
+    assert win.height() == 700
+    win.hide()
+
+
+def test_models_hint_names_the_real_button(win, monkeypatch):
+    win._fill_models()
+    assert "Modelos…" not in win.model.itemText(0)
+    assert "Ajustes" not in win.gpu_hint.text() or "Modelos de voz" in win.gpu_hint.text()
+
+
+def test_icon_files_are_private(tmp_path, monkeypatch):
+    import os
+    from legenda import theme
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    d = theme._icon_dir()
+    assert d.startswith(str(tmp_path)) and os.stat(d).st_mode & 0o077 == 0

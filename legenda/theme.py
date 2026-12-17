@@ -71,13 +71,16 @@ QToolTip {{ background: {FIELD}; color: {TEXT}; border: 1px solid {BORDER}; padd
 
 def _icon_dir() -> str:
     """Small SVG files the stylesheet points to (check mark, combo arrow)."""
-    import tempfile
+    import os
     from pathlib import Path
 
     from . import icons
 
-    d = Path(tempfile.gettempdir()) / f"legenda-ao-vivo-icons-{__import__('os').getuid()}"
-    d.mkdir(exist_ok=True)
+    # private folder in the user's own cache (never a shared temp dir)
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    d = cache / "legenda-ao-vivo" / "icons"
+    d.mkdir(parents=True, exist_ok=True, mode=0o700)
+    d.chmod(0o700)
     for name, color in (("check", "#ffffff"), ("chevron-down", MUTED), ("chevron-up", MUTED)):
         data = icons.svg(name, color).replace(b'viewBox=', b'width="14" height="14" viewBox=')
         (d / f"{name}.svg").write_bytes(data)
