@@ -15,8 +15,7 @@ Free, offline, no account needed.
 <img src="https://img.shields.io/badge/100%25-offline-5b5bd6" alt="100% offline">
 <img src="https://img.shields.io/badge/no_account-no_token-8a8f98" alt="No account, no token">
 
-<br><br>
-
+<br>
 <a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Download_the_AppImage-3b82f6?style=for-the-badge&logo=linux&logoColor=white" alt="Download the AppImage"></a>
 
 </div>

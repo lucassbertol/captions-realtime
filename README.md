@@ -10,13 +10,12 @@ Grátis, offline e sem conta.
 <a href="README.md"><img src="https://img.shields.io/badge/Português-selecionado-3b82f6?style=for-the-badge" alt="Português"></a>
 <a href="README.en.md"><img src="https://img.shields.io/badge/English-read_in_English-30333b?style=for-the-badge" alt="Read in English"></a>
 
-<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/github/v/release/lucassbertol/captions-realtime?label=versão&color=3b82f6" alt="Versão"></a>
+<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/github/v/release/lucassbertol/captions-realtime?label=vers%C3%A3o&color=3b82f6" alt="Versão"></a>
 <img src="https://img.shields.io/badge/Linux-x86__64-30a46c" alt="Linux x86_64">
 <img src="https://img.shields.io/badge/100%25-offline-5b5bd6" alt="100% offline">
 <img src="https://img.shields.io/badge/sem_conta-sem_token-8a8f98" alt="Sem conta e sem token">
 
-<br><br>
-
+<br>
 <a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Baixar_o_AppImage-3b82f6?style=for-the-badge&logo=linux&logoColor=white" alt="Baixar o AppImage"></a>
 
 </div>
