@@ -1,0 +1,202 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" width="112" alt="Legenda ao vivo logo">
+
+# Legenda ao vivo
+
+**Real-time translated subtitles for any video on your PC.**<br>
+Free, offline, no account needed.
+
+<a href="README.md"><img src="https://img.shields.io/badge/Português-ler_em_português-30333b?style=for-the-badge" alt="Ler em português"></a>
+<a href="README.en.md"><img src="https://img.shields.io/badge/English-selected-3b82f6?style=for-the-badge" alt="English"></a>
+
+<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/github/v/release/lucassbertol/captions-realtime?label=version&color=3b82f6" alt="Version"></a>
+<img src="https://img.shields.io/badge/Linux-x86__64-30a46c" alt="Linux x86_64">
+<img src="https://img.shields.io/badge/100%25-offline-5b5bd6" alt="100% offline">
+<img src="https://img.shields.io/badge/no_account-no_token-8a8f98" alt="No account, no token">
+
+<br><br>
+
+<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Download_the_AppImage-3b82f6?style=for-the-badge&logo=linux&logoColor=white" alt="Download the AppImage"></a>
+
+</div>
+
+<br>
+
+| The video's own subtitle | With Legenda ao vivo |
+|:---:|:---:|
+| <img src="docs/assets/demo-antes.png" alt="Video with an English subtitle"> | <img src="docs/assets/demo-depois.png" alt="The same scene with the Portuguese translation covering the subtitle"> |
+
+## About
+
+**Legenda ao vivo** ("live subtitles") shows a translation of whatever is playing on your
+computer as a subtitle on top of any window: a movie in VLC, a video in the browser, a
+class, a live stream. Everything runs on your PC with open-source models, and once they
+are downloaded it works **without internet**.
+
+The app's interface is in Brazilian Portuguese. Button names below are given in
+Portuguese, with their meaning in parentheses.
+
+There are two modes:
+
+- **Ouvir o áudio** (listen to the audio). It listens to the PC's sound, recognizes English
+  speech, and shows the Brazilian Portuguese translation about 1 second after it is spoken.
+- **Ler legenda da tela** (read on-screen subtitles). It reads subtitles burned into the
+  video image in 9 languages, translates them into the language you pick, and draws the
+  translation **over the original**.
+
+## Highlights
+
+- **One button.** Pick a mode and press **Instalar e iniciar** (install and start). The app
+  shows what it will download, downloads it with a progress bar, and starts.
+- **Downloads only what you use.** The AppImage ships no models, and each language is a
+  separate download.
+- **TV-style subtitles.** Lines don't keep changing, the previous line is shown above, and
+  there is a word limit on screen. **Ctrl+Alt+H** hides and shows the subtitle.
+- **Fast on NVIDIA GPUs**, and it also works on the CPU alone.
+- **A window that fits any screen**, from a small laptop to a large monitor.
+- **Private.** Nothing you watch leaves your computer.
+
+<div align="center">
+<img src="docs/assets/janela-audio.png" width="300" alt="Window in audio mode">
+&nbsp;
+<img src="docs/assets/janela-tela.png" width="300" alt="Window in screen-reading mode">
+&nbsp;
+<img src="docs/assets/instalar.png" width="260" alt="Confirmation of what will be downloaded">
+</div>
+
+## Installation
+
+1. Download **`LegendaAoVivo-x86_64.AppImage`** from the
+   [Releases](https://github.com/lucassbertol/captions-realtime/releases/latest) page.
+2. Make it executable: right-click the file, open **Properties → Permissions** and check
+   **Allow executing file as program**. From a terminal:
+   ```bash
+   chmod +x LegendaAoVivo-x86_64.AppImage
+   ```
+3. Double-click the file.
+
+Nothing else to install: the AppImage bundles Python and every library (~170 MB, no
+models).
+
+**Requirements:** Linux x86_64 with an **X11** session (Cinnamon, Xfce, MATE, or KDE/GNOME
+on X11) and `pactl`/`parec`, which most distributions already include. If they are
+missing: `sudo apt install pulseaudio-utils`.
+
+## Usage
+
+### Audio mode
+1. Choose **Ouvir o áudio**. In **Ouvir de** (listen from), pick the sound output
+   (speakers, headphones, HDMI). The meter turns green when it detects speech.
+2. Press **Instalar e iniciar** the first time, or **Iniciar legendas** (start subtitles)
+   afterwards.
+3. Play the video.
+
+### Screen-reading mode
+This mode is for videos whose subtitles are **burned into the image** and can't be turned
+off in the player.
+
+1. Choose **Ler legenda da tela**, then the video's subtitle language and the target
+   language.
+2. Play the video and press **Marcar área** (mark area). Drag a rectangle around where the
+   subtitle appears, taking the whole strip with some margin above and below.
+3. Press **Instalar e iniciar** or **Iniciar legendas**. The translation appears about
+   0.5 s after each new subtitle and disappears when the subtitle disappears.
+
+It works with the player in a window or full screen. It works best with light (white or
+yellow) outlined subtitles.
+
+### Settings
+The gear icon opens the settings next to the window. You can change:
+- the subtitle's size, position and background;
+- the speech model;
+- the voice detector's sensitivity;
+- whether processing runs on the GPU or the CPU.
+
+The settings also open the models screen, where you can download other models or remove
+the ones you don't use.
+
+<div align="center">
+<img src="docs/assets/ajustes.png" width="640" alt="Window with settings open">
+</div>
+
+## Languages
+
+| Mode | Reads / listens to | Translates into |
+|---|---|---|
+| Audio | English | Portuguese (BR) |
+| Screen reading | English, Spanish, French, German, Italian, Russian, Japanese, Chinese, Korean | Portuguese (BR), English, Spanish, French, German, Italian, Russian |
+
+In screen mode, languages other than English are translated through English
+(for example Korean → English → Portuguese).
+
+| Download | Size |
+|---|---|
+| English → Portuguese translator | 863 MB |
+| Subtitle reader (Chinese, Japanese, English and 40+ Latin-script languages) | 31 MB |
+| Korean / Russian reader | 13 MB / 7 MB |
+| Translator for another language (e.g. Korean → English) | ~280 MB (~80 MB on disk) |
+| NVIDIA GPU acceleration (optional) | 1.3 GB |
+
+## Which speech model?
+
+Time for each subtitle update, measured on a GTX 1650 Super:
+
+| Model | Download | Time | Best for |
+|---|---|---|---|
+| tiny.en | 78 MB | lowest | very weak PCs (less accurate) |
+| base.en | 148 MB | ~160 ms | PCs without a graphics card |
+| **small.en** | 486 MB | ~390 ms | **recommended** |
+| medium.en | 1.5 GB | ~950 ms | more accurate, slower |
+| distil-large-v3 | 1.5 GB | ~1.2 s | strong GPUs (RTX 3060 or better) |
+
+## Command line
+
+```bash
+./LegendaAoVivo-x86_64.AppImage --cli --debug --show-en   # no window, prints timings
+./LegendaAoVivo-x86_64.AppImage --list-sources            # lists sound outputs
+```
+
+## Free forever, no account, no token
+
+Everything is open source and runs on your PC. Nothing uses a paid API, a key, or a login.
+
+| Part | Tool | License |
+|---|---|---|
+| Speech → text | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) + Whisper models | MIT |
+| Voice detection | [Silero VAD](https://github.com/snakers4/silero-vad) (onnxruntime) | MIT |
+| Subtitle reading | [RapidOCR](https://github.com/RapidAI/RapidOCR) + PaddleOCR models, OpenCV | Apache-2.0 |
+| Translation | [Opus-MT](https://github.com/Helsinki-NLP/Opus-MT) via [CTranslate2](https://github.com/OpenNMT/CTranslate2) | CC-BY 4.0 / MIT |
+| GPU acceleration (optional) | NVIDIA cuBLAS and cuDNN, downloaded from PyPI | NVIDIA license (free) |
+| Interface and hotkey | PyQt5, python-xlib | GPL / LGPL |
+| Audio capture | parec (PipeWire / PulseAudio) | LGPL |
+
+Models come from public servers (Hugging Face, University of Helsinki, ModelScope, PyPI)
+with no login. Once they are downloaded, the app **does not use the internet**; it was
+tested with the network fully blocked. Keep a copy of `~/.local/share/legenda-ao-vivo/` and
+it keeps working even if those sites go offline.
+
+## Where files live
+
+| What | Where |
+|---|---|
+| Settings | `~/.config/legenda-ao-vivo/config.json` |
+| Models and GPU acceleration | `~/.local/share/legenda-ao-vivo/` |
+| Message log | `~/.cache/legenda-ao-vivo/legenda.log` |
+
+## FAQ
+
+**Subtitles appear when only music is playing.**
+Go to **Ajustes → Reconhecimento de voz** (Settings → Speech recognition) and lower the
+**Sensibilidade** (sensitivity).
+
+**In screen mode the translation appears above the subtitle instead of covering it.**
+This happens when the system doesn't allow reading the window underneath. The app tells
+you when this happens and keeps working, with the translation just above the original.
+
+**Does it work on Wayland?**
+Not yet: the app needs an X11 session. On the login screen, choose the "X11" or "Xorg"
+session.
+
+**How do I remove a model I no longer use?**
+In **Ajustes** (settings), open the models screen and click **Remover** (remove).

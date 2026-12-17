@@ -1,123 +1,189 @@
-# Legenda ao vivo (EN → PT-BR)
+<div align="center">
 
-Ouve o som que o PC está tocando (filme, YouTube, VLC…) e mostra a tradução em
-português do Brasil como legenda na parte de baixo da tela. 100% grátis e offline.
+<img src="docs/assets/logo.svg" width="112" alt="Logo do Legenda ao vivo">
 
-**Novo na 1.3:** escolha o modo e aperte **Instalar e iniciar**: o app baixa só o que
-falta, mostra o progresso e já começa.
+# Legenda ao vivo
 
-**Na 1.2:** interface nova, mais simples, que cabe em qualquer tela.
+**Legendas traduzidas em tempo real para qualquer vídeo no seu PC.**<br>
+Grátis, offline e sem conta.
 
-**Na 1.1:** modo **Ler legenda da tela**: lê a legenda que já vem gravada na
-imagem do vídeo (em inglês, espanhol, francês, alemão, italiano, russo, japonês,
-chinês ou coreano), traduz para a língua que você escolher e mostra a tradução
-cobrindo a original.
+<a href="README.md"><img src="https://img.shields.io/badge/Português-selecionado-3b82f6?style=for-the-badge" alt="Português"></a>
+<a href="README.en.md"><img src="https://img.shields.io/badge/English-read_in_English-30333b?style=for-the-badge" alt="Read in English"></a>
 
-- **Voz → texto:** faster-whisper (Whisper) em streaming, com detector de voz Silero
-  (separa fala de música e barulho). A legenda aparece ~1 s depois do início da fala.
-- **Frases travadas:** quando uma frase termina e o reconhecimento confirma ela duas
-  vezes, ela vira definitiva e não muda mais na tela.
-- **Tradução:** Opus-MT da Helsinki-NLP com o rótulo `>>pob<<` (português do Brasil),
-  frase por frase, ~40 ms.
-- **Legenda:** estilo TV: a legenda anterior sobe para uma linha de cima, mais apagada;
-  cada legenda fica pelo menos 1 s na tela; no máximo 9 palavras (configurável).
-  **Ctrl+Alt+H** esconde/mostra.
+<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/github/v/release/lucassbertol/captions-realtime?label=versão&color=3b82f6" alt="Versão"></a>
+<img src="https://img.shields.io/badge/Linux-x86__64-30a46c" alt="Linux x86_64">
+<img src="https://img.shields.io/badge/100%25-offline-5b5bd6" alt="100% offline">
+<img src="https://img.shields.io/badge/sem_conta-sem_token-8a8f98" alt="Sem conta e sem token">
 
-## Instalar e usar
-1. Baixe `LegendaAoVivo-x86_64.AppImage` na página de
-   [Releases](https://github.com/lucassbertol/captions-realtime/releases).
-2. Clique com o botão direito no arquivo → Propriedades → Permissões →
-   "Permitir executar como programa" (ou `chmod +x LegendaAoVivo-x86_64.AppImage`).
-3. Dê 2 cliques nele.
-4. Escolha o modo e aperte **Instalar e iniciar**: o app mostra o que vai baixar
-   (só o necessário para o que você escolheu), baixa com barra de progresso e já
-   começa. Com placa NVIDIA ele sugere também a **Aceleração por placa NVIDIA**
-   (opcional, deixa tudo bem mais rápido).
-5. Dê play no vídeo. Nas próximas vezes o botão já diz **Iniciar legendas**.
+<br><br>
 
-Não precisa instalar mais nada: o AppImage já traz o Python e as bibliotecas.
-Ele tem ~170 MB e **não traz modelos**: cada pessoa baixa só o que vai usar.
+<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Baixar_o_AppImage-3b82f6?style=for-the-badge&logo=linux&logoColor=white" alt="Baixar o AppImage"></a>
 
-**Requisitos:** Linux x86_64 com X11 (Cinnamon, Xfce, MATE, KDE/GNOME em X11) e
-`pactl`/`parec` (já vêm na maioria das distros; se faltar:
-`sudo apt install pulseaudio-utils`).
+</div>
 
-Pelo terminal, sem janela (mostra os tempos de cada etapa):
-```bash
-./LegendaAoVivo-x86_64.AppImage --cli --debug --show-en
-./LegendaAoVivo-x86_64.AppImage --list-sources
-```
+<br>
 
-## Ler legenda da tela
-Para vídeos com legenda **gravada na imagem** (não dá para desligar no player).
-1. Na janela, escolha **Modo: Ler legenda da tela**.
-2. Escolha **Legenda em** (a língua da legenda do vídeo) e **Traduzir para**.
-   Línguas marcadas com "(baixar)" ainda precisam de modelos: a linha embaixo do
-   cartão diz o que falta, e **Instalar e iniciar** baixa tudo e começa.
-3. Dê play no vídeo, aperte **Marcar área da legenda** e arraste um retângulo em volta
-   de onde a legenda aparece (pegue a faixa toda, com folga em cima e embaixo).
-4. Aperte **Iniciar legendas**. A tradução aparece ~0,5 s depois de cada legenda
-   nova, cobrindo a original, e some quando ela some.
+| Legenda original do vídeo | Com o Legenda ao vivo |
+|:---:|:---:|
+| <img src="docs/assets/demo-antes.png" alt="Vídeo com legenda em inglês"> | <img src="docs/assets/demo-depois.png" alt="A mesma cena com a tradução em português cobrindo a legenda"> |
 
-| O que baixar | Tamanho |
+## Sobre
+
+O **Legenda ao vivo** mostra a tradução do que está passando no seu computador como uma
+legenda por cima de qualquer janela: filme no VLC, vídeo no navegador, aula, live.
+Tudo roda no seu PC, com modelos de código aberto. Depois de baixados, ele funciona
+**sem internet**.
+
+São dois modos:
+
+- **Ouvir o áudio.** Ouve o som do PC, reconhece a fala em inglês e mostra a tradução em
+  português do Brasil cerca de 1 segundo depois da fala.
+- **Ler legenda da tela.** Lê a legenda que já vem gravada na imagem do vídeo, em 9 línguas,
+  traduz para a língua que você escolher e mostra a tradução **cobrindo a original**.
+
+## Destaques
+
+- **Um botão só.** Escolha o modo e aperte **Instalar e iniciar**: o app mostra o que vai
+  baixar, baixa com barra de progresso e já começa.
+- **Baixa só o que você usa.** O AppImage não traz modelos, e cada língua é um download à parte.
+- **Legenda estilo TV.** Frases que não ficam mudando, a frase anterior em cima e um
+  limite de palavras na tela. O atalho **Ctrl+Alt+H** esconde e mostra a legenda.
+- **Rápido com placa NVIDIA**, e também funciona só na CPU.
+- **Janela que cabe em qualquer tela**, de notebook pequeno a monitor grande.
+- **Privado.** Nada do que você assiste sai do seu computador.
+
+<div align="center">
+<img src="docs/assets/janela-audio.png" width="300" alt="Janela no modo áudio">
+&nbsp;
+<img src="docs/assets/janela-tela.png" width="300" alt="Janela no modo leitura de tela">
+&nbsp;
+<img src="docs/assets/instalar.png" width="260" alt="Confirmação do que será baixado">
+</div>
+
+## Instalação
+
+1. Baixe o **`LegendaAoVivo-x86_64.AppImage`** na página de
+   [Releases](https://github.com/lucassbertol/captions-realtime/releases/latest).
+2. Permita executar: clique com o botão direito no arquivo, vá em **Propriedades →
+   Permissões** e marque **Permitir executar como programa**. Pelo terminal:
+   ```bash
+   chmod +x LegendaAoVivo-x86_64.AppImage
+   ```
+3. Dê dois cliques no arquivo.
+
+Não precisa instalar mais nada: o AppImage já traz o Python e todas as bibliotecas
+(~170 MB, sem modelos).
+
+**Requisitos:** Linux x86_64 com sessão **X11** (Cinnamon, Xfce, MATE, KDE ou GNOME em X11)
+e `pactl`/`parec`, que já vêm na maioria das distros. Se faltarem:
+`sudo apt install pulseaudio-utils`.
+
+## Como usar
+
+### Modo áudio
+1. Escolha **Ouvir o áudio**. Em **Ouvir de**, escolha a saída de som (caixas de som, fone,
+   HDMI). O medidor fica verde quando detecta voz.
+2. Aperte **Instalar e iniciar** na primeira vez, ou **Iniciar legendas** nas próximas.
+3. Dê play no vídeo.
+
+### Modo leitura de tela
+Para vídeos com legenda **gravada na imagem**, aquelas que não dá para desligar no player.
+
+1. Escolha **Ler legenda da tela**, a língua da legenda do vídeo e a língua da tradução.
+2. Dê play no vídeo e aperte **Marcar área**. Arraste um retângulo em volta de onde a
+   legenda aparece, pegando a faixa toda com uma folga em cima e embaixo.
+3. Aperte **Instalar e iniciar** ou **Iniciar legendas**. A tradução aparece cerca de
+   0,5 s depois de cada legenda nova e some quando ela some.
+
+Funciona com o player em janela ou em tela cheia, e funciona melhor com legenda clara
+(branca ou amarela) com contorno.
+
+### Ajustes
+A engrenagem abre os ajustes ao lado da janela: tamanho, altura e fundo da legenda,
+modelo de voz, sensibilidade do detector de voz, processamento na GPU ou CPU e a tela de
+modelos, onde dá para baixar outros ou remover os que não usa.
+
+<div align="center">
+<img src="docs/assets/ajustes.png" width="640" alt="Janela com os ajustes abertos">
+</div>
+
+## Línguas
+
+| Modo | Lê / ouve | Traduz para |
+|---|---|---|
+| Áudio | Inglês | Português (BR) |
+| Leitura de tela | Inglês, espanhol, francês, alemão, italiano, russo, japonês, chinês, coreano | Português (BR), inglês, espanhol, francês, alemão, italiano, russo |
+
+No modo tela, línguas diferentes do inglês passam pelo inglês
+(por exemplo, coreano → inglês → português).
+
+| Download | Tamanho |
 |---|---|
+| Tradutor inglês → português | 863 MB |
 | Leitor de legendas (chinês, japonês, inglês e 40+ línguas latinas) | 31 MB |
 | Leitor de coreano / de russo | 13 MB / 7 MB |
-| Um tradutor por língua (ex.: Coreano → Inglês) | ~280 MB de download, ~80 MB no disco |
-
-Línguas diferentes do inglês passam pelo inglês (ex.: coreano → inglês → português).
-Funciona com o player em janela ou em tela cheia. Se em algum caso não der para cobrir
-a original, a tradução aparece logo acima dela e o app avisa.
-Funciona melhor com legenda clara (branca ou amarela) com contorno.
-
-## A janela
-A tela principal mostra só o que se usa sempre; o resto fica em **Ajustes** (engrenagem).
-- **Modo**: *Ouvir o áudio* ou *Ler legenda da tela*.
-- **Ouvir de** (modo áudio): saída de som (caixas de som, HDMI…). O medidor fica
-  **verde quando detecta voz** e azul para outros sons.
-- **Iniciar / Parar legendas**. O ponto ao lado do estado fica verde quando está rodando.
-- **Histórico** (abre com um clique): tudo o que foi traduzido, com o original.
-- **Ajustes**:
-  - *Legenda na tela*: tamanho, altura, fundo, máximo de palavras, mostrar o inglês,
-    frase anterior em cima. Tudo muda na hora ("Ver exemplo" mostra um teste).
-  - *Reconhecimento de voz*: modelo, processar na GPU ou CPU, **sensibilidade** (diminua
-    se aparecerem legendas falsas em música; aumente se falas baixas forem ignoradas),
-    legenda mais estável, e o botão para baixar ou remover modelos.
-  - *Leitura de tela*: botão para baixar leitores e tradutores.
-
-A janela se ajusta ao tamanho da tela (cabe até em notebook pequeno) e lembra onde
-você a deixou.
-
-Configurações: `~/.config/legenda-ao-vivo/config.json`.
-Modelos e pacote de GPU: `~/.local/share/legenda-ao-vivo/`.
-Mensagens (quando aberto por 2 cliques): `~/.cache/legenda-ao-vivo/legenda.log`.
+| Tradutor de outra língua (ex.: coreano → inglês) | ~280 MB (ocupa ~80 MB no disco) |
+| Aceleração por placa NVIDIA (opcional) | 1,3 GB |
 
 ## Qual modelo de voz?
-Medido numa GTX 1650 Super (tempo de cada atualização da legenda):
 
-| Modelo | Download | Tempo | Comentário |
+Tempo de cada atualização da legenda, medido numa GTX 1650 Super:
+
+| Modelo | Download | Tempo | Para quem |
 |---|---|---|---|
-| tiny.en | 78 MB | menor | erra mais |
-| base.en | 148 MB | ~160 ms | bom para PC sem placa de vídeo |
+| tiny.en | 78 MB | menor | PCs bem fracos (erra mais) |
+| base.en | 148 MB | ~160 ms | PC sem placa de vídeo |
 | **small.en** | 486 MB | ~390 ms | **recomendado** |
-| medium.en | 1,5 GB | ~950 ms | mais lento que o tempo real ideal |
-| distil-large-v3 | 1,5 GB | ~1,2 s | só vale em placas fortes (RTX 3060+) |
+| medium.en | 1,5 GB | ~950 ms | mais preciso, mais lento |
+| distil-large-v3 | 1,5 GB | ~1,2 s | placas fortes (RTX 3060 ou melhor) |
 
-## Grátis pra sempre, sem conta e sem token
-Tudo é código aberto e roda no seu PC. Nada usa API paga, chave ou login:
+## Linha de comando
+
+```bash
+./LegendaAoVivo-x86_64.AppImage --cli --debug --show-en   # sem janela, mostra os tempos
+./LegendaAoVivo-x86_64.AppImage --list-sources            # lista as saídas de som
+```
+
+## Grátis para sempre, sem conta e sem token
+
+Tudo é código aberto e roda no seu PC. Nada usa API paga, chave ou login.
 
 | Parte | Ferramenta | Licença |
 |---|---|---|
-| Voz → texto | faster-whisper + modelos Whisper | MIT |
-| Detector de voz | Silero VAD (via onnxruntime) | MIT |
-| Leitura de legendas | RapidOCR + modelos PaddleOCR (ONNX), OpenCV | Apache-2.0 |
-| Tradução | Opus-MT (Helsinki-NLP) via CTranslate2 | CC-BY 4.0 / MIT |
-| Aceleração GPU (opcional) | NVIDIA cuBLAS/cuDNN (pacotes gratuitos do PyPI) | licença NVIDIA, gratuita (cada usuário baixa direto do PyPI; o AppImage não inclui) |
-| Janela / atalho | PyQt5, python-xlib | GPL / LGPL |
-| Captura de áudio | parec (PipeWire/PulseAudio) | LGPL |
-| Empacotamento | python-appimage, appimagetool | GPL / MIT |
+| Voz → texto | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) + modelos Whisper | MIT |
+| Detector de voz | [Silero VAD](https://github.com/snakers4/silero-vad) (onnxruntime) | MIT |
+| Leitura de legendas | [RapidOCR](https://github.com/RapidAI/RapidOCR) + modelos PaddleOCR, OpenCV | Apache-2.0 |
+| Tradução | [Opus-MT](https://github.com/Helsinki-NLP/Opus-MT) via [CTranslate2](https://github.com/OpenNMT/CTranslate2) | CC-BY 4.0 / MIT |
+| Aceleração GPU (opcional) | NVIDIA cuBLAS e cuDNN, baixados do PyPI | Licença NVIDIA (gratuita) |
+| Interface e atalho | PyQt5, python-xlib | GPL / LGPL |
+| Captura de áudio | parec (PipeWire / PulseAudio) | LGPL |
 
-Os downloads vêm de servidores públicos (Hugging Face, servidor da Universidade de
-Helsinque, ModelScope, PyPI) sem login. Depois de baixado, o app **não usa a internet**: foi
+Os modelos vêm de servidores públicos (Hugging Face, Universidade de Helsinque,
+ModelScope, PyPI), sem login. Depois de baixados, o app **não usa a internet**: ele foi
 testado com a rede totalmente bloqueada. Guarde uma cópia de
-`~/.local/share/legenda-ao-vivo/` e ele funciona mesmo que esses sites saiam do ar.
+`~/.local/share/legenda-ao-vivo/` e ele continua funcionando mesmo que esses sites saiam
+do ar.
+
+## Onde ficam os arquivos
+
+| O quê | Onde |
+|---|---|
+| Configurações | `~/.config/legenda-ao-vivo/config.json` |
+| Modelos e aceleração GPU | `~/.local/share/legenda-ao-vivo/` |
+| Registro de mensagens | `~/.cache/legenda-ao-vivo/legenda.log` |
+
+## Perguntas frequentes
+
+**Aparecem legendas quando só toca música.**
+Em **Ajustes → Reconhecimento de voz**, diminua a **Sensibilidade**.
+
+**A tradução no modo tela aparece acima da legenda, e não cobrindo.**
+Isso acontece quando o sistema não deixa ler a janela que fica embaixo da legenda. O app
+avisa quando isso acontece e continua funcionando, só que com a tradução logo acima da
+legenda original.
+
+**Funciona no Wayland?**
+Ainda não: o app precisa de uma sessão X11. Na tela de login, escolha a sessão "X11" ou "Xorg".
+
+**Como removo um modelo que não uso mais?**
+Em **Ajustes**, abra a tela de modelos e clique em **Remover**.
