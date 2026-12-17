@@ -1,8 +1,0 @@
-faster-whisper
-ctranslate2
-sentencepiece
-numpy
-PyQt5
-python-xlib
-certifi
-local+legenda

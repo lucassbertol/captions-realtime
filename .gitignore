@@ -12,3 +12,7 @@ dist/
 
 # modelos ficam em ~/.local/share/legenda-ao-vivo (baixados pelo app)
 models/
+
+# gerador do AppImage: fica só no PC de quem publica as releases
+build-appimage.sh
+packaging/

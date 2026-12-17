@@ -81,15 +81,3 @@ Os downloads vêm de servidores públicos (Hugging Face, servidor da Universidad
 Helsinque, PyPI) sem login. Depois de baixado, o app **não usa a internet**: foi
 testado com a rede totalmente bloqueada. Guarde uma cópia de
 `~/.local/share/legenda-ao-vivo/` e ele funciona mesmo que esses sites saiam do ar.
-
-## Gerar o AppImage (para quem mexe no código)
-```bash
-./build-appimage.sh      # cria dist/LegendaAoVivo-x86_64.AppImage
-```
-Publique esse arquivo numa release do GitHub.
-
-## Dicas
-- O app compensa sozinho o volume baixo da fonte "monitor" do PipeWire.
-- O overlay foi testado por cima de janelas normais. Se algum player em tela
-  cheia ficar por cima dele, use o player maximizado.
-- Música alta ou várias pessoas falando ao mesmo tempo pioram o reconhecimento.
