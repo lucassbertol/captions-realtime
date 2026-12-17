@@ -3,6 +3,11 @@
 Ouve o som que o PC está tocando (filme, YouTube, VLC…) e mostra a tradução em
 português do Brasil como legenda na parte de baixo da tela. 100% grátis e offline.
 
+**Novo na 1.1:** modo **Ler legenda da tela**: lê a legenda que já vem gravada na
+imagem do vídeo (em inglês, espanhol, francês, alemão, italiano, russo, japonês,
+chinês ou coreano), traduz para a língua que você escolher e mostra a tradução
+cobrindo a original.
+
 - **Voz → texto:** faster-whisper (Whisper) em streaming, com detector de voz Silero
   (separa fala de música e barulho). A legenda aparece ~1 s depois do início da fala.
 - **Frases travadas:** quando uma frase termina e o reconhecimento confirma ela duas
@@ -25,7 +30,7 @@ português do Brasil como legenda na parte de baixo da tela. 100% grátis e offl
 5. Aperte **Iniciar legendas** e dê play no vídeo.
 
 Não precisa instalar mais nada: o AppImage já traz o Python e as bibliotecas.
-Ele tem ~110 MB e **não traz modelos**: cada pessoa baixa só o que vai usar.
+Ele tem ~170 MB e **não traz modelos**: cada pessoa baixa só o que vai usar.
 
 **Requisitos:** Linux x86_64 com X11 (Cinnamon, Xfce, MATE, KDE/GNOME em X11) e
 `pactl`/`parec` (já vêm na maioria das distros; se faltar:
@@ -36,6 +41,28 @@ Pelo terminal, sem janela (mostra os tempos de cada etapa):
 ./LegendaAoVivo-x86_64.AppImage --cli --debug --show-en
 ./LegendaAoVivo-x86_64.AppImage --list-sources
 ```
+
+## Ler legenda da tela
+Para vídeos com legenda **gravada na imagem** (não dá para desligar no player).
+1. Na janela, escolha **Modo: Ler legenda da tela**.
+2. Escolha **Legenda em** (a língua da legenda do vídeo) e **Traduzir para**.
+   Línguas marcadas com "(baixar)" ainda precisam de modelos: aperte **Iniciar** e a
+   tela Modelos mostra o que baixar.
+3. Dê play no vídeo, aperte **Marcar área da legenda** e arraste um retângulo em volta
+   de onde a legenda aparece (pegue a faixa toda, com folga em cima e embaixo).
+4. Aperte **Iniciar legendas**. A tradução aparece ~0,5 s depois de cada legenda
+   nova, cobrindo a original, e some quando ela some.
+
+| O que baixar | Tamanho |
+|---|---|
+| Leitor de legendas (chinês, japonês, inglês e 40+ línguas latinas) | 31 MB |
+| Leitor de coreano / de russo | 13 MB / 7 MB |
+| Um tradutor por língua (ex.: Coreano → Inglês) | ~280 MB de download, ~80 MB no disco |
+
+Línguas diferentes do inglês passam pelo inglês (ex.: coreano → inglês → português).
+Funciona com o player em janela ou em tela cheia. Se em algum caso não der para cobrir
+a original, a tradução aparece logo acima dela e o app avisa.
+Funciona melhor com legenda clara (branca ou amarela) com contorno.
 
 ## A janela
 - **Iniciar / Parar legendas**. A bolinha fica verde quando está ouvindo.
@@ -71,6 +98,7 @@ Tudo é código aberto e roda no seu PC. Nada usa API paga, chave ou login:
 |---|---|---|
 | Voz → texto | faster-whisper + modelos Whisper | MIT |
 | Detector de voz | Silero VAD (via onnxruntime) | MIT |
+| Leitura de legendas | RapidOCR + modelos PaddleOCR (ONNX), OpenCV | Apache-2.0 |
 | Tradução | Opus-MT (Helsinki-NLP) via CTranslate2 | CC-BY 4.0 / MIT |
 | Aceleração GPU (opcional) | NVIDIA cuBLAS/cuDNN (pacotes gratuitos do PyPI) | licença NVIDIA, gratuita (cada usuário baixa direto do PyPI; o AppImage não inclui) |
 | Janela / atalho | PyQt5, python-xlib | GPL / LGPL |
@@ -78,6 +106,6 @@ Tudo é código aberto e roda no seu PC. Nada usa API paga, chave ou login:
 | Empacotamento | python-appimage, appimagetool | GPL / MIT |
 
 Os downloads vêm de servidores públicos (Hugging Face, servidor da Universidade de
-Helsinque, PyPI) sem login. Depois de baixado, o app **não usa a internet**: foi
+Helsinque, ModelScope, PyPI) sem login. Depois de baixado, o app **não usa a internet**: foi
 testado com a rede totalmente bloqueada. Guarde uma cópia de
 `~/.local/share/legenda-ao-vivo/` e ele funciona mesmo que esses sites saiam do ar.

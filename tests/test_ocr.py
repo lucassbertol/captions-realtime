@@ -70,3 +70,10 @@ def test_read_is_fast_enough_for_live_use():
     for _ in range(3):
         r.read(img)
     assert (time.perf_counter() - t) / 3 < 0.4
+
+
+def test_lone_letter_is_noise_except_in_cjk():
+    assert join_lines([(10, "A", .9)], "en") == ""
+    assert join_lines([(10, "Oh.", .9)], "en") == "Oh."
+    assert join_lines([(10, "好", .9)], "zh") == "好"
+    assert join_lines([(10, "응.", .9)], "ko") == "응."

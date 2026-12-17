@@ -8,6 +8,7 @@ import numpy as np
 from . import langs, models
 
 NO_SPACE = {"ja", "zh"}  # scripts written without spaces between words
+ONE_CHAR_OK = {"ja", "zh", "ko"}  # one character/syllable can be a whole line (嗯, 응)
 
 # rec model of each extra reader: (ocr_version, lang_type, model_type)
 _REC = {"korean": ("PP-OCRv5", "korean", "mobile"), "cyrillic": ("PP-OCRv5", "eslav", "mobile")}
@@ -17,7 +18,11 @@ def join_lines(boxes: list[tuple[float, str, float]], src: str, min_score: float
     """(y center, text, score) of each box -> one line of text, top to bottom."""
     kept = [(y, t.strip()) for y, t, s in boxes if s >= min_score and t.strip()]
     kept.sort(key=lambda b: b[0])
-    return ("" if src in NO_SPACE else " ").join(t for _, t in kept)
+    text = ("" if src in NO_SPACE else " ").join(t for _, t in kept)
+    # a lone letter is almost always the video behind the subtitle, not speech
+    if src not in ONE_CHAR_OK and sum(c.isalnum() for c in text) < 2:
+        return ""
+    return text
 
 
 class SubtitleReader:
