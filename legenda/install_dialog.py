@@ -162,7 +162,12 @@ class InstallDialog(QDialog):
         self.retry.setObjectName("primary")
         self.retry.setIcon(icons.icon("refresh", "#ffffff", 18))
         self.retry.clicked.connect(self._next)
+        # an optional extra (the NVIDIA pack) that failed must not block the start
+        self.skip = QPushButton("Iniciar sem ela")
+        self.skip.clicked.connect(self.accept)
+        self.skip.hide()
         b.addWidget(no)
+        b.addWidget(self.skip)
         b.addWidget(self.retry)
         v.addLayout(b)
         self.pages.addWidget(self.error_page)
@@ -235,6 +240,12 @@ class InstallDialog(QDialog):
                                    f"{html.escape(error)}"
                                    "<br><br>Confira a internet e tente de novo. O que já foi "
                                    "baixado fica salvo.")
+            optional = it in [b.item for b in self.suggest_boxes]
+            self.skip.setVisible(optional)
+            if optional:
+                self.error_lbl.setText(self.error_lbl.text() + "<br><br>O resto já está "
+                                       "baixado: dá pra iniciar sem ela agora e baixar depois "
+                                       "nos Ajustes.")
             self.pages.setCurrentWidget(self.error_page)
             return
         if it.kind == "gpu":

@@ -669,7 +669,9 @@ class MainWindow(QWidget):
                                    f"{it.title}: {it.note} · {needs.fmt_mb(it.size_mb)}",
                                    Qt.ItemDataRole.ToolTipRole)
         i = self.model.findData(cur)
-        self.model.setCurrentIndex(i if i >= 0 else 0)
+        if i < 0:  # unknown or empty (saved by v1.x when no model existed): the recommended one
+            i = max(0, self.model.findData(config.DEFAULTS["model"]))
+        self.model.setCurrentIndex(i)
         self.model.blockSignals(False)
         self.gpu_hint.setVisible(models.has_nvidia_gpu() and not gpu.libs_available())
 
@@ -721,6 +723,8 @@ class MainWindow(QWidget):
                 e.wait()
 
     def toggle(self):
+        if getattr(self, "_installing", False):  # e.g. tray menu while the install window is open
+            return
         if self.running():
             self.stop_all()
             self.btn.setEnabled(False)
@@ -746,8 +750,12 @@ class MainWindow(QWidget):
         missing = needs.needed(self.cfg)
         if not missing:
             return True
-        dlg = InstallDialog(missing, needs.suggested(self.cfg), self)
-        ok = dlg.exec() == QDialog.DialogCode.Accepted
+        self._installing = True
+        try:
+            dlg = InstallDialog(missing, needs.suggested(self.cfg), self)
+            ok = dlg.exec() == QDialog.DialogCode.Accepted
+        finally:
+            self._installing = False
         self._fill_models()
         self._mark_missing()
         self._save()

@@ -239,3 +239,26 @@ def test_cancelled_install_does_not_start(win, monkeypatch):
     monkeypatch.setattr(win.engine, "start", lambda *a, **k: started.append(1))
     win.toggle()
     assert not started and "Instalar e iniciar" in win.btn.text()
+
+
+def test_empty_saved_model_falls_back_to_recommended(monkeypatch, tmp_path):
+    cfg = dict(config.DEFAULTS, model="")          # saved by v1.x when no voice model existed
+    monkeypatch.setattr(config, "load", lambda *a: dict(cfg))
+    monkeypatch.setattr(config, "save", lambda *a, **k: None)
+    monkeypatch.setattr(models, "MODELS_DIR", tmp_path)
+    monkeypatch.setattr(hotkey, "Hotkey", _NoHotkey)
+    w = gui.MainWindow(_APP)
+    try:
+        assert w.model.currentData() == "small.en" and w.cfg["model"] == "small.en"
+    finally:
+        w.quitting = True
+        w.overlay.close()
+        w.close()
+
+
+def test_toggle_ignored_while_installing(win, monkeypatch):
+    opened = []
+    monkeypatch.setattr(gui, "InstallDialog", lambda *a, **k: opened.append(1))
+    win._installing = True
+    win.toggle()
+    assert not opened

@@ -103,3 +103,18 @@ def test_error_text_with_angle_brackets_is_shown():
     doc = QTextDocument()
     doc.setHtml(d.error_lbl.text())
     assert "Temporary failure" in doc.toPlainText()
+
+
+def test_failed_suggestion_can_be_skipped():
+    inst = FakeInstall(fail_on=models.GPU.key)
+    d = dialog(install=inst, suggested=[models.GPU])
+    d.start()
+    assert d.pages.currentWidget() is d.error_page and d.skip.isVisibleTo(d)
+    d.skip.click()
+    assert d.result() == QDialog.Accepted and not d.installed_gpu
+
+
+def test_required_failure_cannot_be_skipped():
+    d = dialog(install=FakeInstall(fail_on=B.key))
+    d.start()
+    assert not d.skip.isVisibleTo(d)
