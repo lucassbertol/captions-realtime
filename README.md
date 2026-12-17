@@ -3,7 +3,10 @@
 Ouve o som que o PC está tocando (filme, YouTube, VLC…) e mostra a tradução em
 português do Brasil como legenda na parte de baixo da tela. 100% grátis e offline.
 
-**Novo na 1.2:** interface nova, mais simples, que cabe em qualquer tela.
+**Novo na 1.3:** escolha o modo e aperte **Instalar e iniciar**: o app baixa só o que
+falta, mostra o progresso e já começa.
+
+**Na 1.2:** interface nova, mais simples, que cabe em qualquer tela.
 
 **Na 1.1:** modo **Ler legenda da tela**: lê a legenda que já vem gravada na
 imagem do vídeo (em inglês, espanhol, francês, alemão, italiano, russo, japonês,
@@ -26,10 +29,11 @@ cobrindo a original.
 2. Clique com o botão direito no arquivo → Propriedades → Permissões →
    "Permitir executar como programa" (ou `chmod +x LegendaAoVivo-x86_64.AppImage`).
 3. Dê 2 cliques nele.
-4. Na primeira vez abre a tela **Modelos**: baixe o **Tradutor** e um modelo de voz
-   (**small.en** é o recomendado). Com placa NVIDIA, baixe também a
-   **Aceleração por placa NVIDIA** e deixe o app reiniciar.
-5. Aperte **Iniciar legendas** e dê play no vídeo.
+4. Escolha o modo e aperte **Instalar e iniciar**: o app mostra o que vai baixar
+   (só o necessário para o que você escolheu), baixa com barra de progresso e já
+   começa. Com placa NVIDIA ele sugere também a **Aceleração por placa NVIDIA**
+   (opcional, deixa tudo bem mais rápido).
+5. Dê play no vídeo. Nas próximas vezes o botão já diz **Iniciar legendas**.
 
 Não precisa instalar mais nada: o AppImage já traz o Python e as bibliotecas.
 Ele tem ~170 MB e **não traz modelos**: cada pessoa baixa só o que vai usar.
@@ -48,8 +52,8 @@ Pelo terminal, sem janela (mostra os tempos de cada etapa):
 Para vídeos com legenda **gravada na imagem** (não dá para desligar no player).
 1. Na janela, escolha **Modo: Ler legenda da tela**.
 2. Escolha **Legenda em** (a língua da legenda do vídeo) e **Traduzir para**.
-   Línguas marcadas com "(baixar)" ainda precisam de modelos: aperte **Iniciar** e a
-   tela Modelos mostra o que baixar.
+   Línguas marcadas com "(baixar)" ainda precisam de modelos: a linha embaixo do
+   cartão diz o que falta, e **Instalar e iniciar** baixa tudo e começa.
 3. Dê play no vídeo, aperte **Marcar área da legenda** e arraste um retângulo em volta
    de onde a legenda aparece (pegue a faixa toda, com folga em cima e embaixo).
 4. Aperte **Iniciar legendas**. A tradução aparece ~0,5 s depois de cada legenda
