@@ -24,6 +24,7 @@ DEFAULTS = {
     "ocr_tgt": "pt",       # língua da tradução
     "ocr_area": [],        # [x, y, largura, altura] em pixels do X; [] = não marcada
     "ocr_cover": True,     # a tradução cobre a legenda original
+    "window": [],          # posição e tamanho da janela (vazio = automático)
 }
 
 
@@ -36,6 +37,9 @@ def _valid(k: str, v) -> bool:
         return v in langs.SOURCES
     if k == "ocr_tgt":
         return v in langs.TARGETS
+    if k == "window":  # [x, y, w, h] da janela principal
+        return v == [] or (len(v) == 4 and all(isinstance(n, int) and not isinstance(n, bool)
+                                               for n in v) and v[2] >= 200 and v[3] >= 200)
     if k == "ocr_area":
         return v == [] or (len(v) == 4 and all(isinstance(n, int) and not isinstance(n, bool)
                                                for n in v) and v[2] > 0 and v[3] > 0)

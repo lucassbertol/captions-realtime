@@ -58,3 +58,13 @@ def test_config_saves_area(tmp_path):
     c["ocr_area"] = [10, 20, 30, 40]
     config.save(c, p)
     assert config.load(p)["ocr_area"] == [10, 20, 30, 40]
+
+
+def test_config_window_default_and_validation(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text('{"font_size": 40}')                    # v1.1 config: no "window"
+    assert load(p)["window"] == []
+    p.write_text('{"window": [10, 20, 100, 600]}')       # too narrow
+    assert load(p)["window"] == []
+    p.write_text('{"window": [-1900, 20, 460, 600]}')    # negative x is a valid X position
+    assert load(p)["window"] == [-1900, 20, 460, 600]
