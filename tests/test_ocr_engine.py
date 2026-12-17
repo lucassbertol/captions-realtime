@@ -63,3 +63,16 @@ def test_new_text_after_clear_is_shown():
     for v in (10, 10, 20, 20, 30, 30):
         out += e.step(frame(v))
     assert [k for k, *_ in out] == ["final", "clear", "final"]
+
+
+def test_cover_change_clears_and_restarts_reading():
+    # covering stops: the strip still shows our own translation, so it must
+    # not be read; the old translation is cleared and reading starts fresh
+    e, r, _ = engine({10: "Hello"})
+    e.step(frame(10)), e.step(frame(10))
+    assert e.reset() == [("clear", "", "")]
+    calls = r.calls
+    assert e.step(frame(10)) == [] and r.calls == calls      # needs 2 equal frames again
+    assert e.step(frame(10)) == [("final", "PT(Hello)", "Hello")]
+    e2, _, _ = engine({})
+    assert e2.reset() == []                                   # nothing shown: no clear

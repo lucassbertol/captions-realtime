@@ -123,3 +123,22 @@ def test_stabilizer_notices_subtitle_gone_over_moving_video():
         s.feed(_moving(i))
     got = [s.feed(_moving(10 + i, text=False)) is not None for i in range(3)]
     assert got.count(True) == 1                     # read once more (to clear)
+
+
+def _strip(text, w=1920, h=160):
+    from tests.test_ocr import subtitle_image
+    return subtitle_image(text, "en", w, h)
+
+
+def test_short_subtitle_on_wide_strip_is_read_and_cleared():
+    s = Stabilizer()
+    blank, short = _strip(""), _strip("No!")
+    got = [s.feed(f) is not None for f in (blank, blank, short, short, short, blank, blank, blank)]
+    assert got[2:5].count(True) == 1 and got[5:].count(True) == 1   # appears, then clears
+
+
+def test_short_line_after_long_line_is_read():
+    s = Stabilizer()
+    long_, short = _strip("I was looking for you everywhere."), _strip("What?")
+    got = [s.feed(f) is not None for f in (long_, long_, short, short)]
+    assert got == [False, True, False, True]

@@ -36,7 +36,9 @@ class Stabilizer:
     in/out). Comparing only the bright text pixels keeps this working with a
     moving video behind the subtitle."""
 
-    MASK_THRESH = 0.01  # fraction of the strip that must change
+    MASK_THRESH = 0.01  # still-moving check: fraction of the strip that changed
+    MIN_TEXT_PX = 30    # new-subtitle check: at least this many text pixels changed…
+    TEXT_SHARE = 0.2    # …and this share of the text (short lines like "No!" count)
 
     def __init__(self):
         self.prev: Optional[np.ndarray] = None
@@ -46,10 +48,19 @@ class Stabilizer:
         g = text_mask(frame)
         stable = not changed(self.prev, g, self.MASK_THRESH)
         self.prev = g
-        if stable and changed(self.read, g, self.MASK_THRESH):
+        if stable and self._new_text(g):
             self.read = g
             return frame
         return None
+
+    def _new_text(self, g: np.ndarray) -> bool:
+        """Compared with the last frame read: did the text change? Measured
+        against the amount of text, not the whole strip, so a short line on a
+        wide strip still counts."""
+        if self.read is None or self.read.shape != g.shape:
+            return True
+        diff = float(np.abs(self.read - g).sum())
+        return diff > max(self.MIN_TEXT_PX, self.TEXT_SHARE * max(self.read.sum(), g.sum()))
 
 
 def _default_find(display, area, exclude: int):

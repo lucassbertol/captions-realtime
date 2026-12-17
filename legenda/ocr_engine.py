@@ -57,6 +57,13 @@ class OcrEngine(QObject):
         self.ms = (ocr_ms, int(1000 * (time.perf_counter() - a)))
         return [("final", out, text)]
 
+    def reset(self) -> list[tuple[str, str, str]]:
+        """Start reading from scratch (e.g. covering just stopped and the strip
+        still shows our own translation). Clears what is on screen."""
+        self.stab = Stabilizer()
+        shown, self.last = self.last, ""
+        return [("clear", "", "")] if shown else []
+
     # --- public API (UI thread) ---
     def start(self, area, src: str, tgt: str, device: str, exclude_window: int,
               cover: bool = True):
@@ -111,11 +118,18 @@ class OcrEngine(QObject):
                 tick = time.monotonic()
                 frame = grabber.grab()
                 if grabber.covered != covered:
+                    first = covered is None
                     covered = grabber.covered
                     self.covering.emit(covered)
                     if cover and not covered:
                         self.status.emit("listening", "Lendo a legenda · não dá para cobrir a "
                                                       "original aqui: mostrando logo acima")
+                    if not first:
+                        # this frame may contain our own translation: skip it
+                        for kind, out, orig in self.reset():
+                            self.text.emit(kind, out, orig)
+                        self._stop.wait(TICK_S)
+                        continue
                 for kind, out, orig in self.step(frame):
                     self.timing.emit(*self.ms)
                     self.text.emit(kind, out, orig)
