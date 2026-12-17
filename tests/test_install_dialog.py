@@ -118,3 +118,21 @@ def test_required_failure_cannot_be_skipped():
     d = dialog(install=FakeInstall(fail_on=B.key))
     d.start()
     assert not d.skip.isVisibleTo(d)
+
+
+def test_nothing_is_cut_with_big_fonts():
+    from PyQt5.QtGui import QFont
+    from PyQt5.QtWidgets import QLabel
+    d = dialog(suggested=[models.GPU])
+    f = QFont(d.font())
+    f.setPointSizeF(f.pointSizeF() * 2)              # like a 200% zoom
+    d.setFont(f)
+    d.show()
+    _APP.processEvents()
+    for lbl in d.confirm_page.findChildren(QLabel):
+        if lbl.isVisibleTo(d) and lbl.text():
+            need = lbl.heightForWidth(lbl.width()) if lbl.wordWrap() else lbl.sizeHint().height()
+            assert lbl.height() >= need - 1, lbl.text()
+    go = d.go.mapTo(d, d.go.rect().bottomLeft()).y()
+    assert go <= d.height(), (go, d.height())
+    d.close()

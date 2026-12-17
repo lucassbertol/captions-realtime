@@ -2,7 +2,7 @@
 import html
 import threading
 
-from PyQt5.QtCore import QObject, Qt, pyqtSignal
+from PyQt5.QtCore import QEvent, QObject, Qt, pyqtSignal
 from PyQt5.QtWidgets import (QCheckBox, QDialog, QFrame, QHBoxLayout, QLabel, QProgressBar,
                              QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
@@ -60,10 +60,14 @@ class InstallDialog(QDialog):
         ic = QLabel()
         ic.setPixmap(icons.pixmap("models", theme.MUTED, 18, self.devicePixelRatioF()))
         h.addWidget(ic)
-        note = it.note.split(" · ")[0]  # short: the full note is in the Models window
-        txt = QLabel(f"<b>{it.title}</b><br><span style='color:{theme.MUTED}'>{note}</span>")
-        txt.setWordWrap(True)
-        h.addWidget(txt, 1)
+        texts = QVBoxLayout()
+        texts.setSpacing(2)
+        title = QLabel(f"<b>{html.escape(it.title)}</b>")
+        note = QLabel(it.note.split(" · ")[0])  # short: the full note is in the Models window
+        note.setObjectName("muted")
+        texts.addWidget(title)
+        texts.addWidget(note)
+        h.addLayout(texts, 1)
         size = QLabel(fmt_mb(it.size_mb))
         size.setObjectName("muted")
         h.addWidget(size)
@@ -257,6 +261,32 @@ class InstallDialog(QDialog):
         self.cancel.set()
         self.stop.setEnabled(False)
         self.stop.setText("Cancelando…")
+
+    # ---------- size ----------
+
+    def _fit(self):
+        """Never shorter than the content: wrapped text grows with big fonts / 200% zoom."""
+        lay = self.layout()
+        w = max(self.width(), self.minimumWidth())
+        h = lay.heightForWidth(w) if lay.hasHeightForWidth() else lay.sizeHint().height()
+        h = max(h, lay.minimumSize().height())
+        self.setMinimumHeight(h)
+        if self.height() < h:
+            self.resize(w, h)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self._fit()
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() == QEvent.FontChange and self.isVisible():
+            self._fit()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if e.size().width() != e.oldSize().width():
+            self._fit()
 
     def reject(self):
         if self.downloading:  # closing the window while downloading = cancel
