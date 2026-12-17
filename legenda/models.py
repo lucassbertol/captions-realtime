@@ -64,7 +64,8 @@ SPEECH = [
          "Systran/faster-whisper-medium.en"),
 ]
 TRANSLATOR = Item("opus-en-pt", "Tradutor Inglês → Português (BR)",
-                  "Opus-MT da Helsinki-NLP · obrigatório", 863, "translator")
+                  "Opus-MT da Helsinki-NLP · usado no modo áudio e para traduzir para português",
+                  863, "translator")
 GPU = Item("cuda", "Aceleração por placa NVIDIA",
            "cuBLAS + cuDNN · deixa tudo bem mais rápido", 1303, "gpu")
 
