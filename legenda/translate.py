@@ -1,7 +1,7 @@
 """EN -> PT-BR translation, offline, with a small cache.
 
-Uses Helsinki-NLP opus-mt-tc-big-en-pt (converted to CTranslate2 by
-install.sh) with the >>pob<< tag, which asks for Brazilian Portuguese.
+Uses Helsinki-NLP opus-mt-tc-big-en-pt (downloaded and converted to
+CTranslate2 by models.py) with the >>pob<< tag, which asks for Brazilian Portuguese.
 """
 import re
 from collections import OrderedDict

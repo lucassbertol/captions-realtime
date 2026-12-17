@@ -13,30 +13,28 @@ português do Brasil como legenda na parte de baixo da tela. 100% grátis e offl
   cada legenda fica pelo menos 1 s na tela; no máximo 9 palavras (configurável).
   **Ctrl+Alt+H** esconde/mostra.
 
-## Usar o AppImage (recomendado)
-1. Baixe `LegendaAoVivo-x86_64.AppImage`, clique com o botão direito → Propriedades →
-   Permissões → "Permitir executar como programa" (ou `chmod +x LegendaAoVivo-x86_64.AppImage`).
-2. Dê 2 cliques nele.
-3. Na primeira vez abre a tela **Modelos**: baixe o **Tradutor** e um modelo de voz
+## Instalar e usar
+1. Baixe `LegendaAoVivo-x86_64.AppImage` na página de
+   [Releases](https://github.com/lucassbertol/captions-realtime/releases).
+2. Clique com o botão direito no arquivo → Propriedades → Permissões →
+   "Permitir executar como programa" (ou `chmod +x LegendaAoVivo-x86_64.AppImage`).
+3. Dê 2 cliques nele.
+4. Na primeira vez abre a tela **Modelos**: baixe o **Tradutor** e um modelo de voz
    (**small.en** é o recomendado). Com placa NVIDIA, baixe também a
    **Aceleração por placa NVIDIA** e deixe o app reiniciar.
-4. Aperte **Iniciar legendas** e dê play no vídeo.
+5. Aperte **Iniciar legendas** e dê play no vídeo.
 
-O AppImage tem ~110 MB e **não traz modelos**: cada pessoa baixa só o que vai usar.
-Precisa de Linux com X11 (Cinnamon, Xfce, MATE, KDE/GNOME em X11) e do `pactl`/`parec`
-(`sudo apt install pulseaudio-utils`, já vem na maioria das distros).
+Não precisa instalar mais nada: o AppImage já traz o Python e as bibliotecas.
+Ele tem ~110 MB e **não traz modelos**: cada pessoa baixa só o que vai usar.
 
-### Gerar o AppImage
+**Requisitos:** Linux x86_64 com X11 (Cinnamon, Xfce, MATE, KDE/GNOME em X11) e
+`pactl`/`parec` (já vêm na maioria das distros; se faltar:
+`sudo apt install pulseaudio-utils`).
+
+Pelo terminal, sem janela (mostra os tempos de cada etapa):
 ```bash
-./build-appimage.sh      # cria dist/LegendaAoVivo-x86_64.AppImage
-```
-
-## Rodar pelo código (desenvolvimento)
-```bash
-./install.sh             # cria o .venv e o ícone na Área de Trabalho
-./legenda.sh             # abre a janela
-./legenda.sh --cli --debug --show-en     # sem janela, mostrando tempos
-.venv/bin/pytest tests -q
+./LegendaAoVivo-x86_64.AppImage --cli --debug --show-en
+./LegendaAoVivo-x86_64.AppImage --list-sources
 ```
 
 ## A janela
@@ -83,6 +81,12 @@ Os downloads vêm de servidores públicos (Hugging Face, servidor da Universidad
 Helsinque, PyPI) sem login. Depois de baixado, o app **não usa a internet**: foi
 testado com a rede totalmente bloqueada. Guarde uma cópia de
 `~/.local/share/legenda-ao-vivo/` e ele funciona mesmo que esses sites saiam do ar.
+
+## Gerar o AppImage (para quem mexe no código)
+```bash
+./build-appimage.sh      # cria dist/LegendaAoVivo-x86_64.AppImage
+```
+Publique esse arquivo numa release do GitHub.
 
 ## Dicas
 - O app compensa sozinho o volume baixo da fonte "monitor" do PipeWire.
