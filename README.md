@@ -52,11 +52,11 @@ São dois modos:
 - **Privado.** Nada do que você assiste sai do seu computador.
 
 <div align="center">
-<img src="docs/assets/janela-audio.png" width="300" alt="Janela no modo áudio">
+<img src="docs/assets/janela-audio.png" width="250" alt="Janela no modo áudio">
 &nbsp;
-<img src="docs/assets/janela-tela.png" width="300" alt="Janela no modo leitura de tela">
+<img src="docs/assets/janela-tela.png" width="250" alt="Janela no modo leitura de tela">
 &nbsp;
-<img src="docs/assets/instalar.png" width="260" alt="Confirmação do que será baixado">
+<img src="docs/assets/instalar.png" width="270" alt="Confirmação do que será baixado">
 </div>
 
 ## Instalação

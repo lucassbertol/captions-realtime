@@ -57,11 +57,11 @@ There are two modes:
 - **Private.** Nothing you watch leaves your computer.
 
 <div align="center">
-<img src="docs/assets/janela-audio.png" width="300" alt="Window in audio mode">
+<img src="docs/assets/janela-audio.png" width="250" alt="Window in audio mode">
 &nbsp;
-<img src="docs/assets/janela-tela.png" width="300" alt="Window in screen-reading mode">
+<img src="docs/assets/janela-tela.png" width="250" alt="Window in screen-reading mode">
 &nbsp;
-<img src="docs/assets/instalar.png" width="260" alt="Confirmation of what will be downloaded">
+<img src="docs/assets/instalar.png" width="270" alt="Confirmation of what will be downloaded">
 </div>
 
 ## Installation
