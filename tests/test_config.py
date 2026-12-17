@@ -27,3 +27,34 @@ def test_wrong_types_fall_back(tmp_path):
     cfg = load(p)
     assert cfg["font_size"] == DEFAULTS["font_size"]
     assert cfg["show_en"] is True
+
+
+def test_screen_mode_defaults(tmp_path):
+    from legenda import config
+
+    c = config.load(tmp_path / "none.json")
+    assert (c["mode"], c["ocr_src"], c["ocr_tgt"], c["ocr_area"], c["ocr_cover"]) == \
+        ("audio", "en", "pt", [], True)
+
+
+def test_config_ocr_area_validated(tmp_path):
+    from legenda import config
+
+    p = tmp_path / "c.json"
+    p.write_text('{"ocr_area": [1, 2, -5, 9], "ocr_src": "xx", "ocr_tgt": "ko", "mode": "screen"}')
+    c = config.load(p)
+    assert c["ocr_area"] == [] and c["ocr_src"] == "en" and c["ocr_tgt"] == "pt"
+    assert c["mode"] == "screen"
+    p.write_text('{"ocr_area": [1, 2, 300, 40], "mode": "tv"}')
+    c = config.load(p)
+    assert c["ocr_area"] == [1, 2, 300, 40] and c["mode"] == "audio"
+
+
+def test_config_saves_area(tmp_path):
+    from legenda import config
+
+    p = tmp_path / "c.json"
+    c = config.load(p)
+    c["ocr_area"] = [10, 20, 30, 40]
+    config.save(c, p)
+    assert config.load(p)["ocr_area"] == [10, 20, 30, 40]

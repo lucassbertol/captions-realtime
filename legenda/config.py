@@ -18,7 +18,28 @@ DEFAULTS = {
     "vad_threshold": 0.5,  # certeza mínima do detector de voz (0-1)
     "two_lines": True,     # frase anterior em cima, mais apagada
     "stable": False,       # só palavras confirmadas (+0,5 s)
+    # modo "ler legenda da tela"
+    "mode": "audio",       # "audio" | "screen"
+    "ocr_src": "en",       # língua da legenda gravada no vídeo
+    "ocr_tgt": "pt",       # língua da tradução
+    "ocr_area": [],        # [x, y, largura, altura] em pixels do X; [] = não marcada
+    "ocr_cover": True,     # a tradução cobre a legenda original
 }
+
+
+def _valid(k: str, v) -> bool:
+    from . import langs
+
+    if k == "mode":
+        return v in ("audio", "screen")
+    if k == "ocr_src":
+        return v in langs.SOURCES
+    if k == "ocr_tgt":
+        return v in langs.TARGETS
+    if k == "ocr_area":
+        return v == [] or (len(v) == 4 and all(isinstance(n, int) and not isinstance(n, bool)
+                                               for n in v) and v[2] > 0 and v[3] > 0)
+    return True
 
 
 def load(path: Path = PATH) -> dict:
@@ -31,8 +52,8 @@ def load(path: Path = PATH) -> dict:
     cfg = dict(DEFAULTS)
     for k, default in DEFAULTS.items():
         v = data.get(k)
-        if isinstance(v, type(default)) or (isinstance(default, float) and isinstance(v, int)
-                                            and not isinstance(v, bool)):
+        if (isinstance(v, type(default)) or (isinstance(default, float) and isinstance(v, int)
+                                             and not isinstance(v, bool))) and _valid(k, v):
             cfg[k] = type(default)(v)
     return cfg
 
