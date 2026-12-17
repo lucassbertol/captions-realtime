@@ -1,0 +1,37 @@
+"""Languages of the screen-subtitle mode and the models each one needs."""
+from . import models
+
+SOURCES = {"en": "Inglês", "es": "Espanhol", "fr": "Francês", "de": "Alemão",
+           "it": "Italiano", "ru": "Russo", "ja": "Japonês", "zh": "Chinês", "ko": "Coreano"}
+TARGETS = {"pt": "Português (BR)", "en": "Inglês", "es": "Espanhol", "fr": "Francês",
+           "de": "Alemão", "it": "Italiano", "ru": "Russo"}
+
+_EXTRA_READER = {"ko": "korean", "ru": "cyrillic"}
+
+
+def _ocr(key: str) -> models.Item:
+    return next(it for it in models.OCR if it.key == key)
+
+
+def ocr_items(src: str) -> list[models.Item]:
+    """Readers needed for subtitles in `src` (the main one also finds the text)."""
+    items = [_ocr("main")]
+    if src in _EXTRA_READER:
+        items.append(_ocr(_EXTRA_READER[src]))
+    return items
+
+
+def route(src: str, tgt: str) -> list[models.Item]:
+    """Translators to go from `src` to `tgt`, through English when needed."""
+    if src == tgt:
+        return []
+    steps = []
+    if src != "en":
+        steps.append(models.opus_item(src, "en"))
+    if tgt != "en":
+        steps.append(models.opus_item("en", tgt))
+    return steps
+
+
+def missing_for(src: str, tgt: str) -> list[models.Item]:
+    return [it for it in ocr_items(src) + route(src, tgt) if not models.installed(it)]

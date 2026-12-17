@@ -62,3 +62,40 @@ def test_remove(store, monkeypatch):
     models.install(item, lambda *a: None)
     models.remove(item)
     assert not models.installed(item)
+
+
+def test_install_ocr_checks_sha256(store, monkeypatch):
+    import hashlib
+
+    monkeypatch.setattr(models, "_fetch", fake_fetch())
+    good = models.Item("t", "t", "", 1, "ocr", files=(
+        ("det.onnx", "http://x/det", hashlib.sha256(b"http://x/det").hexdigest()),))
+    models.install(good, lambda *a: None)
+    assert models.installed(good)
+    assert (models.path_of(good) / "det.onnx").exists()
+    assert models.path_of(good).name == "ocr-t"
+
+    bad = models.Item("u", "u", "", 1, "ocr", files=(("rec.onnx", "http://x/rec", "0" * 64),))
+    with pytest.raises(Exception, match="corrompido"):
+        models.install(bad, lambda *a: None)
+    assert not models.installed(bad)
+    assert not models.path_of(bad).exists()
+
+
+def test_install_opus_uses_item_url(store, monkeypatch):
+    seen = []
+
+    def fetch(url, dest, progress, done, total, msg, cancel):
+        seen.append(url)
+        raise models.Cancelled
+
+    monkeypatch.setattr(models, "_fetch", fetch)
+    it = models.opus_item("ko", "en")
+    with pytest.raises(models.Cancelled):
+        models.install(it, lambda *a: None)
+    assert seen == [it.url]
+    assert models.path_of(it).name == "opus-ko-en"
+
+
+def test_opus_item_en_pt_is_the_existing_translator():
+    assert models.opus_item("en", "pt") is models.TRANSLATOR

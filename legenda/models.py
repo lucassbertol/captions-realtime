@@ -7,7 +7,12 @@ key or token) into ~/.local/share/legenda-ao-vivo and then used offline:
 - translator: the original Helsinki-NLP Opus-MT en->pt model (CC-BY 4.0),
   converted on this PC with CTranslate2 (numpy only, no torch)
 - GPU pack (optional): NVIDIA cuBLAS + cuDNN runtime wheels from PyPI
+- subtitle readers (OCR): PaddleOCR models in ONNX from the RapidOCR project
+  (Apache-2.0), checked by SHA256
+- translators between other languages: Opus-MT pairs (CC-BY 4.0), converted
+  on this PC like the en->pt one
 """
+import hashlib
 import json
 import os
 import shutil
@@ -40,8 +45,10 @@ class Item:
     title: str
     note: str
     size_mb: int      # download size
-    kind: str         # "speech" | "translator" | "gpu"
+    kind: str         # "speech" | "translator" | "gpu" | "ocr" | "opus"
     repo: str = ""
+    url: str = ""     # zip of an Opus-MT model
+    files: tuple = ()  # ocr: ((file name, url, sha256), ...)
 
 
 SPEECH = [
@@ -61,6 +68,43 @@ TRANSLATOR = Item("opus-en-pt", "Tradutor Inglês → Português (BR)",
 GPU = Item("cuda", "Aceleração por placa NVIDIA",
            "cuBLAS + cuDNN · deixa tudo bem mais rápido", 1303, "gpu")
 
+_OCR = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/"
+OCR = [
+    Item("main", "Leitor de legendas", "chinês, japonês, inglês e 40+ línguas latinas", 31, "ocr",
+         files=(("det.onnx", _OCR + "PP-OCRv6/det/PP-OCRv6_det_small.onnx",
+                 "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f"),
+                ("rec.onnx", _OCR + "PP-OCRv6/rec/PP-OCRv6_rec_small.onnx",
+                 "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884"))),
+    Item("korean", "Leitor de coreano", "precisa do Leitor de legendas", 13, "ocr",
+         files=(("rec.onnx", _OCR + "PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx",
+                 "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b"),)),
+    Item("cyrillic", "Leitor de russo (cirílico)", "precisa do Leitor de legendas", 7, "ocr",
+         files=(("rec.onnx", _OCR + "PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile.onnx",
+                 "08705d6721849b1347d26187f15a5e362c431963a2a62bfff4feac578c489aab"),)),
+]
+
+_POUTA = "https://object.pouta.csc.fi/"
+_NAMES = {"en": "Inglês", "es": "Espanhol", "fr": "Francês", "de": "Alemão", "it": "Italiano",
+          "ru": "Russo", "ja": "Japonês", "zh": "Chinês", "ko": "Coreano"}
+_PAIRS = [  # (from, to, zip path, download MB)
+    ("es", "en", "Tatoeba-MT-models/spa-eng/opus-2021-02-19.zip", 289),
+    ("fr", "en", "OPUS-MT-models/fr-en/opus-2020-02-26.zip", 278),
+    ("de", "en", "OPUS-MT-models/de-en/opus-2020-02-26.zip", 275),
+    ("it", "en", "OPUS-MT-models/it-en/opus-2019-12-18.zip", 318),
+    ("ru", "en", "OPUS-MT-models/ru-en/opus-2020-02-26.zip", 284),
+    ("ja", "en", "OPUS-MT-models/ja-en/opus-2019-12-18.zip", 281),
+    ("zh", "en", "Tatoeba-MT-models/zho-eng/opus-2020-07-17.zip", 289),
+    ("ko", "en", "Tatoeba-MT-models/kor-eng/opus-2020-06-17.zip", 289),
+    ("en", "es", "Tatoeba-MT-models/eng-spa/opus-2021-02-19.zip", 290),
+    ("en", "fr", "OPUS-MT-models/en-fr/opus-2020-02-26.zip", 278),
+    ("en", "de", "OPUS-MT-models/en-de/opus-2020-02-26.zip", 275),
+    ("en", "it", "OPUS-MT-models/en-it/opus-2019-12-04.zip", 318),
+    ("en", "ru", "OPUS-MT-models/en-ru/opus-2020-02-11.zip", 284),
+]
+OPUS = [Item(f"opus-{a}-{b}", f"Tradutor {_NAMES[a]} → {_NAMES[b]}",
+             "Opus-MT da Helsinki-NLP", mb, "opus", url=_POUTA + path)
+        for a, b, path, mb in _PAIRS]
+
 OPUS_ZIP = ("https://object.pouta.csc.fi/Tatoeba-MT-models/eng-por/"
             "opusTCv20210807+bt_transformer-big_2022-03-13.zip")
 CUDA_WHEELS = [("nvidia-cublas-cu12", "12.9.3.13"), ("nvidia-cudnn-cu12", "9.29.0.40")]
@@ -75,9 +119,23 @@ def speech_item(key: str) -> Item:
     raise KeyError(key)
 
 
+def opus_item(src: str, tgt: str) -> Item:
+    if (src, tgt) == ("en", "pt"):
+        return TRANSLATOR
+    for it in OPUS:
+        if it.key == f"opus-{src}-{tgt}":
+            return it
+    raise KeyError((src, tgt))
+
+
 def path_of(item: Item) -> Path:
-    return CUDA_DIR if item.kind == "gpu" else MODELS_DIR / (
-        item.key if item.kind == "translator" else f"whisper-{item.key}")
+    if item.kind == "gpu":
+        return CUDA_DIR
+    if item.kind in ("translator", "opus"):
+        return MODELS_DIR / item.key
+    if item.kind == "ocr":
+        return MODELS_DIR / f"ocr-{item.key}"
+    return MODELS_DIR / f"whisper-{item.key}"
 
 
 def installed(item: Item) -> bool:
@@ -168,7 +226,8 @@ def _install_speech(item: Item, tmp: Path, progress: Progress, cancel):
 
 def _install_translator(item: Item, tmp: Path, progress: Progress, cancel):
     z = tmp / "modelo.zip"
-    _fetch(OPUS_ZIP, z, progress, 0, item.size_mb * 1_000_000, "Baixando tradutor", cancel)
+    _fetch(item.url or OPUS_ZIP, z, progress, 0, item.size_mb * 1_000_000, "Baixando tradutor",
+           cancel)
     progress(0, 0, "Convertendo tradutor (1 a 2 minutos)…")
     src = tmp / "src"
     with zipfile.ZipFile(z) as zf:
@@ -189,6 +248,15 @@ def _install_translator(item: Item, tmp: Path, progress: Progress, cancel):
     for f in out.iterdir():
         f.replace(tmp / f.name)
     out.rmdir()
+
+
+def _install_ocr(item: Item, tmp: Path, progress: Progress, cancel):
+    total, done = item.size_mb * 1_000_000, 0
+    for name, url, sha in item.files:
+        dest = tmp / name
+        done = _fetch(url, dest, progress, done, total, f"Baixando {item.title}", cancel)
+        if hashlib.sha256(dest.read_bytes()).hexdigest() != sha:
+            raise RuntimeError(f"{name}: arquivo corrompido no download, tente de novo")
 
 
 def _install_gpu(item: Item, tmp: Path, progress: Progress, cancel):
@@ -223,7 +291,7 @@ def install(item: Item, progress: Progress, cancel: Optional[threading.Event] = 
     tmp.mkdir(parents=True)
     try:
         {"speech": _install_speech, "translator": _install_translator,
-         "gpu": _install_gpu}[item.kind](item, tmp, progress, cancel)
+         "gpu": _install_gpu, "ocr": _install_ocr, "opus": _install_translator}[item.kind](item, tmp, progress, cancel)
         (tmp / ".ok").write_text("ok")
         shutil.rmtree(final, ignore_errors=True)
         tmp.replace(final)
