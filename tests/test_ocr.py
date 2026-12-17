@@ -1,0 +1,72 @@
+import difflib
+
+import numpy as np
+import pytest
+
+from legenda import langs, models
+from legenda.ocr import join_lines
+
+
+def test_join_lines_orders_and_filters():
+    assert join_lines([(80, "world", .9), (40, "Hello", .9), (60, "xx", .2)], "en") == "Hello world"
+    assert join_lines([(10, "你好", .9), (30, "朋友", .9)], "zh") == "你好朋友"
+    assert join_lines([], "en") == ""
+
+
+def subtitle_image(text: str, src: str, w: int = 1280, h: int = 110) -> np.ndarray:
+    """White text with a black outline over a noisy gradient, like a burned-in subtitle."""
+    from PyQt5.QtCore import QPointF, Qt
+    from PyQt5.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPainterPath, QPen
+    from PyQt5.QtWidgets import QApplication
+
+    global _APP  # keep a reference: a collected QApplication crashes Qt
+    _APP = QApplication.instance() or QApplication([])
+    rng = np.random.default_rng(len(text))
+    bg = (np.linspace(40, 170, w)[None, :, None] + rng.normal(0, 18, (h, w, 1))).clip(0, 255)
+    arr = np.dstack([bg, bg * 0.8, bg * 0.6, np.full((h, w, 1), 255)]).astype(np.uint8)
+    img = QImage(arr.tobytes(), w, h, w * 4, QImage.Format.Format_RGB32).copy()
+    family = {"ja": "Noto Sans CJK JP", "zh": "Noto Sans CJK SC", "ko": "Noto Sans CJK KR"}.get(
+        src, "DejaVu Sans")
+    font = QFont(family, 34, QFont.Weight.Bold)
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    path = QPainterPath()
+    tw = QFontMetrics(font).horizontalAdvance(text)
+    path.addText(QPointF((w - tw) / 2, h * 0.65), font, text)
+    p.strokePath(path, QPen(QColor(0, 0, 0), 5))
+    p.fillPath(path, QColor(255, 255, 255))
+    p.end()
+    ptr = img.constBits()
+    ptr.setsize(h * w * 4)
+    return np.frombuffer(bytes(ptr), np.uint8).reshape(h, w, 4).copy()
+
+
+CASES = [("en", "Where are you going?"), ("es", "¿A dónde vas?"), ("ja", "どこへ行くの？"),
+         ("zh", "你要去哪里？"), ("ko", "어디 가세요?"), ("ru", "Куда ты идёшь?")]
+
+
+@pytest.mark.parametrize("src,text", CASES)
+def test_reads_outlined_subtitle(src, text):
+    if any(not models.installed(it) for it in langs.ocr_items(src)):
+        pytest.skip("leitor não baixado")
+    from legenda.ocr import SubtitleReader
+
+    got = SubtitleReader(src).read(subtitle_image(text, src))
+    norm = lambda s: "".join(s.split())
+    assert difflib.SequenceMatcher(None, norm(got), norm(text)).ratio() >= 0.85, got
+
+
+def test_read_is_fast_enough_for_live_use():
+    if any(not models.installed(it) for it in langs.ocr_items("en")):
+        pytest.skip("leitor não baixado")
+    import time
+
+    from legenda.ocr import SubtitleReader
+
+    r = SubtitleReader("en")
+    img = subtitle_image("Where are you going? I told you to wait.", "en")
+    r.read(img)
+    t = time.perf_counter()
+    for _ in range(3):
+        r.read(img)
+    assert (time.perf_counter() - t) / 3 < 0.4
