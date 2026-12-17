@@ -1,0 +1,14 @@
+# ambientes Python
+.venv/
+.venv-build/
+.venv-convert/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# saídas do build (o AppImage vai na release, não no repositório)
+build/
+dist/
+
+# modelos ficam em ~/.local/share/legenda-ao-vivo (baixados pelo app)
+models/

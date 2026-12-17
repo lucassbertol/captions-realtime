@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Legenda ao vivo
+Comment=Legendas em português (BR) para qualquer vídeo em inglês
+Exec=legenda-ao-vivo
+Icon=legenda-ao-vivo
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=legenda;caption;subtitle;tradução;
+StartupWMClass=legenda-ao-vivo

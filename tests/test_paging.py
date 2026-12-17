@@ -1,0 +1,65 @@
+from legenda.paging import current_page
+
+NINE = "um dois três quatro cinco seis sete oito nove"
+
+
+def test_short_text_shown_whole():
+    assert current_page("Olá, tudo bem?", 9) == "Olá, tudo bem?"
+
+
+def test_exactly_limit_stays():
+    assert current_page(NINE, 9) == NINE
+
+
+def test_tenth_word_clears_and_starts_new_page():
+    assert current_page(NINE + " dez", 9) == "dez"
+
+
+def test_shows_only_the_current_page():
+    words = " ".join(f"p{i}" for i in range(1, 21))  # 20 words
+    assert current_page(words, 9) == "p19 p20"
+
+
+def test_zero_or_negative_limit_means_no_limit():
+    assert current_page(NINE + " dez", 0) == NINE + " dez"
+
+
+def test_empty():
+    assert current_page("   ", 9) == ""
+
+
+def test_new_sentence_starts_new_subtitle():
+    text = "Olá, meu nome é John e acabei de me mudar para a cidade. O tempo aqui está muito bom."
+    assert current_page(text, 9) == "O tempo aqui está muito bom."
+
+
+def test_long_sentence_still_paged_by_words():
+    text = "Primeira. " + " ".join(f"p{i}" for i in range(1, 12))
+    assert current_page(text, 9) == "p10 p11"
+
+
+def test_text_ending_in_period_keeps_that_sentence():
+    assert current_page("Oi. Tudo bem?", 9) == "Tudo bem?"
+
+
+from legenda.paging import page_key
+
+
+def test_growing_text_keeps_page():
+    assert page_key("Olá, meu", 9) == page_key("Olá, meu nome é", 9) == (1, 0)
+
+
+def test_correction_inside_sentence_keeps_page():
+    assert page_key("O tempo aqui é muito", 9) == page_key("O clima aqui é muito frio", 9)
+
+
+def test_tenth_word_is_next_page():
+    assert page_key(NINE + " dez", 9) == (1, 1)
+
+
+def test_new_sentence_is_next_page():
+    assert page_key("Oi. Tudo", 9) == (2, 0)
+
+
+def test_empty_has_no_page():
+    assert page_key("  ", 9) is None

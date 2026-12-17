@@ -1,0 +1,166 @@
+import numpy as np
+
+from legenda.streamer import Streamer
+
+RATE = 16000
+
+
+def speech(sec, amp=0.1):
+    t = np.arange(int(sec * RATE)) / RATE
+    return (amp * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+
+
+def silence(sec):
+    return np.zeros(int(sec * RATE), dtype=np.float32)
+
+
+def feed_in_chunks(s, audio, chunk=0.1):
+    events = []
+    n = int(chunk * RATE)
+    for i in range(0, len(audio), n):
+        events += s.feed(audio[i:i + n])
+    return events
+
+
+class FakeASR:
+    def __init__(self, segs_fn):
+        self.calls = 0
+        self.segs_fn = segs_fn
+
+    def __call__(self, audio):
+        self.calls += 1
+        return self.segs_fn(len(audio) / RATE)
+
+
+def test_silence_never_transcribes():
+    asr = FakeASR(lambda d: [(0, d, "x")])
+    s = Streamer(asr)
+    assert feed_in_chunks(s, silence(5)) == []
+    assert asr.calls == 0
+
+
+def test_speech_then_silence_gives_partial_then_final():
+    asr = FakeASR(lambda d: [(0, d, "Hello there")])
+    s = Streamer(asr)
+    ev = feed_in_chunks(s, np.concatenate([speech(1.2), silence(0.7)]))
+    kinds = [k for k, _ in ev]
+    assert "partial" in kinds
+    assert kinds[-1] == "final"
+    assert ev[-1][1] == "Hello there"
+    assert kinds.count("final") == 1
+
+
+def test_first_partial_is_fast():
+    asr = FakeASR(lambda d: [(0, d, "Hi")])
+    s = Streamer(asr)
+    ev = feed_in_chunks(s, speech(0.6))
+    assert ("partial", "Hi") in ev
+
+
+def test_long_continuous_speech_commits_without_repeating():
+    # 3 s blocks with distinct loudness; the fake ASR names each block by its
+    # loudness, so a word repeats only if the streamer re-commits old audio
+    def asr_fn(audio):
+        win = int(0.1 * RATE)
+        amps = [round(float(np.abs(audio[i:i + win]).max()) * 100)
+                for i in range(0, len(audio), win)]
+        out, start = [], 0
+        for i in range(1, len(amps) + 1):
+            if i == len(amps) or amps[i] != amps[start]:
+                if amps[start]:  # silence produces no words
+                    out.append((start * 0.1, i * 0.1, f"w{amps[start]}"))
+                start = i
+        return out
+    s = Streamer(asr_fn, max_buf=8.0)
+    audio = np.concatenate([speech(3, a) for a in (0.10, 0.11, 0.12, 0.13)])
+    ev = feed_in_chunks(s, np.concatenate([audio, silence(0.7)]))
+    finals = [t for k, t in ev if k == "final"]
+    assert finals, "should commit before the buffer exceeds max_buf"
+    assert len(s.buf) <= 8.0 * RATE
+    words = " ".join(finals).split()
+    assert len(words) == len(set(words))
+    assert words == ["w10", "w11", "w12", "w13"]
+
+
+def test_hallucination_on_quiet_audio_dropped():
+    asr = FakeASR(lambda d: [(0, d, "Thank you.")])
+    s = Streamer(asr, rms_thresh=0.008)
+    ev = feed_in_chunks(s, np.concatenate([speech(1.0, amp=0.012), silence(0.7)]))
+    assert all(t != "Thank you." for _, t in ev)
+
+
+def test_length_commit_prefers_sentence_end():
+    def asr(audio):
+        d = len(audio) / RATE
+        segs = [(0, 2, "First sentence."), (2, 4, "Second part,"), (4, d, "and more")]
+        return [s for s in segs if s[0] < d]
+
+    s = Streamer(asr, max_buf=6.0)
+    ev = feed_in_chunks(s, speech(6.5))
+    finals = [t for k, t in ev if k == "final"]
+    assert finals[0] == "First sentence."
+
+
+def test_sentence_segments_regroups_words():
+    from legenda.asr import sentence_segments
+    words = [(0, .5, " Hi"), (.5, 1, " there."), (1, 1.5, " How"), (1.5, 2, " are")]
+    assert sentence_segments(words) == [(0, 1, "Hi there."), (1, 2, "How are")]
+
+
+def runs_asr(labels):
+    """Fake ASR that names each constant-loudness run of audio by a label,
+    so its output follows the audio content even after the buffer is cut."""
+    def asr(audio):
+        win = int(0.1 * RATE)
+        amps = [round(float(np.abs(audio[i:i + win]).max()) * 100)
+                for i in range(0, len(audio), win)]
+        out, start = [], 0
+        for i in range(1, len(amps) + 1):
+            if i == len(amps) or amps[i] != amps[start]:
+                if amps[start] in labels:
+                    out.append((start * 0.1, i * 0.1, labels[amps[start]]))
+                start = i
+        return out
+    return asr
+
+
+def test_finished_sentence_is_locked_before_the_pause():
+    s = Streamer(runs_asr({10: "Hi there.", 11: "How are you"}))
+    audio = np.concatenate([speech(1.5, 0.10), speech(2.0, 0.11)])
+    ev = feed_in_chunks(s, audio)  # no silence yet
+    assert ("final", "Hi there.") in ev
+    after = ev[ev.index(("final", "Hi there.")) + 1:]
+    assert all("Hi there" not in t for _, t in after)
+    ev += feed_in_chunks(s, silence(0.7))
+    assert [t for k, t in ev if k == "final"] == ["Hi there.", "How are you"]
+
+
+def test_sentence_still_changing_is_not_locked():
+    n = [0]
+
+    def asr(audio):
+        n[0] += 1
+        d = len(audio) / RATE
+        return [(0, 1.0, f"Version {n[0]}."), (1.2, d, "rest")]
+
+    s = Streamer(asr)
+    ev = feed_in_chunks(s, speech(3))
+    assert not [t for k, t in ev if k == "final"]
+
+
+def test_stable_mode_shows_only_words_agreed_by_two_passes():
+    texts = iter(["the cat", "the cat sat", "the cat sat on", "the dog sat on the"])
+
+    def asr(audio):
+        return [(0, len(audio) / RATE, next(texts, "the dog sat on the"))]
+
+    s = Streamer(asr, stable=True)
+    ev = feed_in_chunks(s, speech(2.0))
+    assert [t for k, t in ev if k == "partial"] == ["the cat", "the cat sat", "the"]
+
+
+def test_custom_speech_detector_is_used():
+    asr = FakeASR(lambda d: [(0, d, "Hello")])
+    s = Streamer(asr, is_speech=lambda chunk: False)  # e.g. VAD says it's music
+    assert feed_in_chunks(s, speech(2)) == []
+    assert asr.calls == 0

@@ -1,0 +1,85 @@
+"""Legenda ao vivo: áudio do PC em inglês -> legenda PT-BR na tela.
+
+Sem opções abre a janela de controle; com opções roda direto pelo terminal.
+"""
+import argparse
+import signal
+import sys
+
+
+def cli(argv):
+    ap = argparse.ArgumentParser(prog="legenda", description=__doc__)
+    ap.add_argument("--source", help="fonte de áudio .monitor (padrão: saída atual)")
+    ap.add_argument("--model", default="small.en",
+                    help="tiny.en | base.en | small.en (padrão) | medium.en")
+    ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
+    ap.add_argument("--font-size", type=int, default=30)
+    ap.add_argument("--show-en", action="store_true", help="mostra o inglês embaixo")
+    ap.add_argument("--max-words", type=int, default=9,
+                    help="palavras na tela antes de limpar e começar outra (0 = sem limite)")
+    ap.add_argument("--vad", type=float, default=0.5,
+                    help="certeza mínima do detector de voz, 0-1 (padrão 0.5)")
+    ap.add_argument("--stable", action="store_true",
+                    help="mostra só palavras confirmadas (treme menos, +0,5 s)")
+    ap.add_argument("--debug", action="store_true", help="mostra tempos no terminal")
+    ap.add_argument("--list-sources", action="store_true")
+    ap.add_argument("--cli", action="store_true", help="roda sem janela, com as opções padrão")
+    args = ap.parse_args(argv)
+
+    if args.list_sources:
+        from .audio import list_monitors
+        print("\n".join(list_monitors()))
+        return
+
+    from PyQt5.QtCore import QTimer
+    from PyQt5.QtWidgets import QApplication
+
+    from .engine import Engine
+    from .overlay import Overlay
+
+    app = QApplication(sys.argv)
+    ov = Overlay(font_size=args.font_size, show_en=args.show_en, max_words=args.max_words)
+    eng = Engine()
+    timing = [0, 0]
+    eng.timing.connect(lambda a, t: timing.__setitem__(slice(None), [a, t]))
+
+    def on_text(kind, pt, en):
+        ov.show_text(pt, en, kind=kind)
+        if args.debug:
+            print(f"{kind:7} [asr {timing[0]} ms · trad {timing[1]} ms] {en}  ->  {pt}",
+                  file=sys.stderr)
+
+    def on_status(state, msg):
+        print(f"[legenda] {msg}", file=sys.stderr)
+        if state in ("stopped", "error"):
+            app.quit()
+
+    eng.text.connect(on_text)
+    eng.status.connect(on_status)
+    eng.start(args.source, args.model, args.device, args.vad, args.stable)
+    signal.signal(signal.SIGINT, lambda *_: app.quit())
+    signal.signal(signal.SIGTERM, lambda *_: app.quit())
+    tick = QTimer()
+    tick.start(200)
+    tick.timeout.connect(lambda: None)  # lets Python see Ctrl+C
+    app.exec()
+    eng.stop()
+    eng.wait()
+
+
+def main():
+    from .gpu import ensure_library_path
+    from .models import migrate_legacy
+    from pathlib import Path
+
+    ensure_library_path()
+    migrate_legacy(Path(__file__).resolve().parent.parent / "models")
+    if len(sys.argv) > 1:
+        cli(sys.argv[1:])
+    else:
+        from .gui import main as gui_main
+        gui_main()
+
+
+if __name__ == "__main__":
+    main()
