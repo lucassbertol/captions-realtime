@@ -1,16 +1,14 @@
 import numpy as np
 
-from legenda.capture import AreaGrabber, Stabilizer, changed, small_gray
+from legenda.capture import AreaGrabber, Stabilizer, changed
 
 
 def frame(v, w=200, h=40):
-    return np.full((h, w, 4), v, np.uint8)
-
-
-def test_small_gray_is_reduced_float():
-    g = small_gray(frame(100, w=1280, h=110))
-    assert g.dtype == np.float32 and max(g.shape) <= 160
-    assert abs(float(g.mean()) - 100) < 1
+    """Dark frame whose white "subtitle" block width depends on v (pixel [0,0] keeps v)."""
+    img = np.full((h, w, 4), min(v, 100), np.uint8)
+    img[0, 0, 0] = v
+    img[10:30, 20:20 + v % (w - 20)] = 255
+    return img
 
 
 def test_changed_threshold():
@@ -89,3 +87,39 @@ def test_grabber_without_window_uses_root():
     g, root = grabber(lambda: None)
     img = g.grab()
     assert not g.covered and img.shape == (50, 300, 4) and root.calls == 1
+
+
+def test_grabber_looks_again_when_pixmap_fails():
+    # the player window was closed: look for the window below again right away
+    wins = [(_Win(_Pix(fail=True)), 0, 0), (_Win(_Pix()), 0, 0)]
+    g, root = grabber(lambda: wins.pop(0) if wins else None)
+    img = g.grab()
+    assert g.covered and img[0, 0, 0] == 255 and root.calls == 0
+
+
+def test_grabber_refinds_window_often():
+    # a player opened over the area should be picked up within half a second
+    assert AreaGrabber.REFIND_S <= 0.5
+
+
+def _moving(seed, text=True, w=1280, h=110):
+    """Colorful moving background (new every frame) with a fixed white subtitle."""
+    rng = np.random.default_rng(seed)
+    img = rng.integers(0, 190, (h, w, 4), dtype=np.uint8)
+    if text:
+        img[40:70, 300:900, :3] = 255
+    return img
+
+
+def test_stabilizer_reads_text_over_moving_video():
+    s = Stabilizer()
+    got = [s.feed(_moving(i)) is not None for i in range(4)]
+    assert got.count(True) == 1 and got[1]          # read once, on the 2nd frame
+
+
+def test_stabilizer_notices_subtitle_gone_over_moving_video():
+    s = Stabilizer()
+    for i in range(3):
+        s.feed(_moving(i))
+    got = [s.feed(_moving(10 + i, text=False)) is not None for i in range(3)]
+    assert got.count(True) == 1                     # read once more (to clear)

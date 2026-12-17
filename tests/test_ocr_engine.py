@@ -22,8 +22,12 @@ class FakeTranslator:
         return f"PT({text})"
 
 
-def frame(v):
-    return np.full((40, 200, 4), v, np.uint8)
+def frame(v, w=200, h=40):
+    """Dark frame whose white "subtitle" block width depends on v (pixel [0,0] keeps v)."""
+    img = np.full((h, w, 4), min(v, 100), np.uint8)
+    img[0, 0, 0] = v
+    img[10:30, 20:20 + v % (w - 20)] = 255
+    return img
 
 
 def engine(texts):

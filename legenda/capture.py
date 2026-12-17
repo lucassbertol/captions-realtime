@@ -14,12 +14,14 @@ ZPIXMAP = 2  # Xlib.X.ZPixmap
 ALL_PLANES = 0xFFFFFFFF
 
 
-def small_gray(img: np.ndarray) -> np.ndarray:
-    """BGR/BGRA uint8 image -> small grayscale float image, for cheap comparisons."""
+def text_mask(img: np.ndarray, bright: int = 205) -> np.ndarray:
+    """Where the subtitle can be: very bright pixels (white or yellow text).
+    The video moving behind the subtitle barely touches this mask."""
     h, w = img.shape[:2]
-    step = max(1, -(-max(h, w) // 160))
-    g = img[::step, ::step, :3].astype(np.float32)
-    return g.mean(axis=2)
+    step = max(1, -(-max(h, w) // 320))
+    px = img[::step, ::step, :3].astype(np.float32)
+    luma = 0.114 * px[..., 0] + 0.587 * px[..., 1] + 0.299 * px[..., 2]  # BGR
+    return (luma > bright).astype(np.float32)
 
 
 def changed(a: Optional[np.ndarray], b: np.ndarray, thresh: float = 6.0) -> bool:
@@ -29,18 +31,22 @@ def changed(a: Optional[np.ndarray], b: np.ndarray, thresh: float = 6.0) -> bool
 
 
 class Stabilizer:
-    """Says when a frame should be read: it differs from the last frame read
-    and is equal to the frame before it (the subtitle stopped fading in/out)."""
+    """Says when a frame should be read: its text mask differs from the last
+    frame read and equals the frame before it (the subtitle stopped fading
+    in/out). Comparing only the bright text pixels keeps this working with a
+    moving video behind the subtitle."""
+
+    MASK_THRESH = 0.01  # fraction of the strip that must change
 
     def __init__(self):
         self.prev: Optional[np.ndarray] = None
         self.read: Optional[np.ndarray] = None
 
     def feed(self, frame: np.ndarray) -> Optional[np.ndarray]:
-        g = small_gray(frame)
-        stable = not changed(self.prev, g)
+        g = text_mask(frame)
+        stable = not changed(self.prev, g, self.MASK_THRESH)
         self.prev = g
-        if stable and changed(self.read, g):
+        if stable and changed(self.read, g, self.MASK_THRESH):
             self.read = g
             return frame
         return None
@@ -67,7 +73,7 @@ def _default_find(display, area, exclude: int):
 
 
 class AreaGrabber:
-    REFIND_S = 2.0
+    REFIND_S = 0.5  # a player opened over the area is picked up quickly
 
     def __init__(self, area: tuple[int, int, int, int], exclude: int, root=None,
                  find_window: Optional[Callable[[], object]] = None):
@@ -79,6 +85,8 @@ class AreaGrabber:
             from Xlib.ext import composite  # noqa: F401  (adds the composite methods)
 
             self._display = display.Display()
+            # a window closing between two requests is normal here: no stderr noise
+            self._display.set_error_handler(lambda *a: None)
             root = self._display.screen().root
         self.root = root
         self.find_window = find_window or (lambda: _default_find(self._display, area, exclude))
@@ -91,7 +99,9 @@ class AreaGrabber:
         if self._found is None or now - self._found_at > self.REFIND_S:
             self._found = self.find_window()
             self._found_at = now
-        if self._found is not None:
+        for attempt in range(2):
+            if self._found is None:
+                break
             win, wx, wy = self._found
             try:
                 pix = win.composite_name_window_pixmap()
@@ -102,7 +112,9 @@ class AreaGrabber:
                 self.covered = True
                 return self._array(img, w, h)
             except Exception:
-                self._found = None  # look again next time
+                # e.g. the player was just closed: look for the window below it now
+                self._found = self.find_window() if attempt == 0 else None
+                self._found_at = now
         self.covered = False
         return self._array(self.root.get_image(x, y, w, h, ZPIXMAP, ALL_PLANES), w, h)
 
