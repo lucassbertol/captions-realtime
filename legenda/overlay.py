@@ -6,6 +6,8 @@
 - At most `max_words` words per subtitle (see paging.py).
 - When the subtitle switches to a new page, the old one stays at least
   `min_show_ms` on screen so there is time to read it.
+- Screen mode (`show_area`): the translation of a burned-in subtitle, drawn
+  over the marked strip (or just above it), font shrunk until it fits.
 """
 import time
 
@@ -14,6 +16,15 @@ from PyQt5.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPe
 from PyQt5.QtWidgets import QApplication, QWidget
 
 from .paging import current_page, page_key, split_sentences
+
+
+def fit_font_size(text: str, w: int, h: int, start: int, measure) -> int:
+    """Largest size <= start (min 12) whose wrapped text fits in w x h.
+    measure(size, text, w) -> height of the text wrapped at width w."""
+    size = start
+    while size > 12 and measure(size, text, w) > h:
+        size -= 1
+    return max(12, size)
 
 
 class Overlay(QWidget):
@@ -44,6 +55,9 @@ class Overlay(QWidget):
         self.hide_timer.timeout.connect(self.clear)
         self.hold_timer = QTimer(self, singleShot=True)
         self.hold_timer.timeout.connect(self._apply_pending)
+        self.area = None            # screen mode: (x, y, w, h) in X pixels
+        self.area_text = ""
+        self.area_cover = True
         self.set_style(font_size, show_en, bottom_margin, bg_alpha, max_words, two_lines)
         self.show()
 
@@ -57,6 +71,12 @@ class Overlay(QWidget):
         self.bg_alpha = bg_alpha
         self.max_words = max_words  # 0 = sem limite
         self.two_lines = two_lines
+        self.font_size = font_size
+        self.bottom_margin = bottom_margin
+        if self.area is not None:
+            self._place_area()
+            self.update()
+            return
         scr = QApplication.primaryScreen().geometry()
         h = int(font_size * 7.5)
         self.setGeometry(scr.x(), scr.y() + scr.height() - h - bottom_margin,
@@ -64,12 +84,59 @@ class Overlay(QWidget):
         self._layout()
         self.update()
 
+    # --- screen mode ---
+    def show_area(self, text: str, original: str, area: tuple[int, int, int, int], cover: bool):
+        """Show `text` over the subtitle strip `area` (X pixels); "" hides it."""
+        self.clear()
+        self.area, self.area_cover = tuple(area), cover
+        self.area_text, self.en = text, original
+        self._place_area()
+        self.update()
+
+    def _place_area(self):
+        r = QApplication.primaryScreen().devicePixelRatio()
+        x, y, w, h = (round(v / r) for v in self.area)
+        if not self.area_cover:
+            y = max(0, y - h)  # same size, just above the original subtitle
+        self.setGeometry(x, y, w, h)
+
+    def audio_mode(self):
+        """Back to the audio-mode band at the bottom of the screen."""
+        self.area, self.area_text = None, ""
+        self.set_style(self.font_size, self.show_en, self.bottom_margin, self.bg_alpha,
+                       self.max_words, self.two_lines)
+
+    def _measure(self, size: int, text: str, w: int) -> int:
+        fm = QFontMetrics(QFont("Sans", size, QFont.Weight.Bold))
+        return len(self._wrap(text, fm, w)) * fm.height()
+
+    def _paint_area(self, p: QPainter):
+        pad = 8
+        w, h = self.width() - 2 * pad, self.height() - 2 * pad
+        size = fit_font_size(self.area_text, w, h, self.font_size, self._measure)
+        font = QFont("Sans", size, QFont.Weight.Bold)
+        fm = QFontMetrics(font)
+        lines = self._wrap(self.area_text, fm, w)
+        if self.area_cover:
+            # fully opaque: any transparency lets the bright original text show through
+            p.fillRect(self.rect(), QColor(12, 12, 12))
+        y = (self.height() - len(lines) * fm.height()) / 2 + fm.ascent()
+        for line in lines:
+            if self.area_cover:
+                path = QPainterPath()
+                path.addText((self.width() - fm.horizontalAdvance(line)) / 2, y, font, line)
+                p.fillPath(path, QColor(255, 255, 255))
+            else:
+                self._draw(p, line, font, y, QColor(255, 255, 255))
+            y += fm.height()
+
     def toggle_hidden(self):
         self.hidden_by_user = not self.hidden_by_user
         self.update()
 
     def clear(self):
         self.pt = self.en = self.prev = ""
+        self.area_text = ""
         self.key = None
         self.done_pt, self.done_en, self.offset = [], [], 0
         self.pending = None
@@ -160,7 +227,16 @@ class Overlay(QWidget):
         p.fillPath(path, color)
 
     def paintEvent(self, _):
-        if not self.lines or self.hidden_by_user:
+        if self.hidden_by_user:
+            return
+        if self.area is not None:
+            if self.area_text:
+                p = QPainter(self)
+                p.setRenderHint(QPainter.RenderHint.Antialiasing)
+                self._paint_area(p)
+                p.end()
+            return
+        if not self.lines:
             return
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)

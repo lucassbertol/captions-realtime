@@ -1,0 +1,59 @@
+import pytest
+
+from legenda.overlay import fit_font_size
+
+
+def test_fit_font_shrinks_until_it_fits():
+    measure = lambda size, text, w: size * 2      # fake height
+    assert fit_font_size("x", 500, 60, 40, measure) == 30
+    assert fit_font_size("x", 500, 10, 40, measure) == 12
+    assert fit_font_size("x", 500, 999, 40, measure) == 40
+
+
+@pytest.fixture(scope="module")
+def overlay():
+    from PyQt5.QtWidgets import QApplication
+
+    from legenda.overlay import Overlay
+
+    app = QApplication.instance() or QApplication([])
+    o = Overlay()
+    yield o, app.primaryScreen().devicePixelRatio()
+    o.close()
+
+
+def test_show_area_covers_or_goes_above(overlay):
+    o, r = overlay
+    area = (400, 900, 1100, 100)
+    o.show_area("Olá", "Hello", area, cover=True)
+    g = o.geometry()
+    assert (g.x(), g.y(), g.width(), g.height()) == tuple(round(v / r) for v in area)
+    o.show_area("Olá", "Hello", area, cover=False)
+    g = o.geometry()
+    assert g.y() + g.height() <= round(900 / r) and g.width() == round(1100 / r)
+
+
+def test_style_change_keeps_area_and_audio_mode_restores(overlay):
+    o, r = overlay
+    area = (400, 900, 1100, 100)
+    o.show_area("Olá", "Hello", area, cover=True)
+    o.set_style(30, False, 90, 150)
+    assert o.geometry().y() == round(900 / r)
+    o.audio_mode()
+    assert o.geometry().height() == int(30 * 7.5)
+
+
+def test_empty_text_hides(overlay):
+    o, _ = overlay
+    o.show_area("Olá", "Hello", (0, 0, 300, 50), cover=True)
+    o.show_area("", "", (0, 0, 300, 50), cover=True)
+    assert o.area_text == ""
+
+
+def test_cover_background_is_fully_opaque(overlay):
+    from PyQt5.QtGui import QColor
+
+    o, _ = overlay
+    o.show_area("Olá", "Hello", (0, 0, 300, 60), cover=True)
+    img = o.grab().toImage()
+    assert img.pixelColor(2, 2).alpha() == 255
