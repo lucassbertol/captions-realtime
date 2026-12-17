@@ -90,3 +90,16 @@ def test_progress_text():
     assert "2 de 2" in item_txt and B.title in item_txt and "120 de 486 MB" in item_txt
     assert "de 1,3 GB" in total_txt
     assert 0.7 * 1000 < overall < 0.8 * 1000                    # (863 + 120) / 1349
+
+
+def test_error_text_with_angle_brackets_is_shown():
+    def install(item, progress, cancel=None):
+        raise OSError("<urlopen error [Errno -3] Temporary failure in name resolution>")
+
+    d = dialog(install=install)
+    d.start()
+    d.error_lbl.setTextFormat(d.error_lbl.textFormat())
+    from PyQt5.QtGui import QTextDocument
+    doc = QTextDocument()
+    doc.setHtml(d.error_lbl.text())
+    assert "Temporary failure" in doc.toPlainText()

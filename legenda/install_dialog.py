@@ -1,4 +1,5 @@
 """Confirm what will be downloaded, then download it all with progress ("Instalar e iniciar")."""
+import html
 import threading
 
 from PyQt5.QtCore import QObject, Qt, pyqtSignal
@@ -230,7 +231,8 @@ class InstallDialog(QDialog):
             return
         if error:
             self.downloading = False
-            self.error_lbl.setText(f"Não deu para baixar <b>{it.title}</b>.<br><br>{error}"
+            self.error_lbl.setText(f"Não deu para baixar <b>{html.escape(it.title)}</b>.<br><br>"
+                                   f"{html.escape(error)}"
                                    "<br><br>Confira a internet e tente de novo. O que já foi "
                                    "baixado fica salvo.")
             self.pages.setCurrentWidget(self.error_page)
