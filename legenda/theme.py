@@ -26,7 +26,15 @@ QPushButton:hover, QToolButton:hover, QComboBox:hover, QSpinBox:hover {{ border-
 QPushButton:pressed, QToolButton:pressed {{ background: #30333b; }}
 QPushButton:disabled, QToolButton:disabled, QComboBox:disabled, QSpinBox:disabled {{
     color: #6b6f78; background: #1c1e23; }}
-QComboBox::drop-down {{ border: none; width: 22px; }}
+QComboBox::drop-down {{ border: none; width: 26px; }}
+QComboBox::down-arrow {{ image: url(@ICONS@/chevron-down.svg); width: 14px; height: 14px; }}
+QSpinBox {{ padding-right: 24px; }}
+QSpinBox::up-button, QSpinBox::down-button {{ subcontrol-origin: border; width: 22px;
+    border: none; background: transparent; }}
+QSpinBox::up-button {{ subcontrol-position: top right; }}
+QSpinBox::down-button {{ subcontrol-position: bottom right; }}
+QSpinBox::up-arrow {{ image: url(@ICONS@/chevron-up.svg); width: 12px; height: 12px; }}
+QSpinBox::down-arrow {{ image: url(@ICONS@/chevron-down.svg); width: 12px; height: 12px; }}
 QComboBox QAbstractItemView {{ background: {FIELD}; border: 1px solid {BORDER};
     selection-background-color: {ACCENT}; outline: 0; }}
 QToolButton#flat, QPushButton#flat {{ background: transparent; border: none; padding: 4px; }}
@@ -45,7 +53,8 @@ QPushButton#primary:disabled {{ background: #3a3d45; color: #9aa0a6; }}
 QCheckBox {{ spacing: 8px; }}
 QCheckBox::indicator {{ width: 16px; height: 16px; border-radius: 5px;
     border: 1px solid #4a4f5a; background: {FIELD}; }}
-QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; }}
+QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT};
+    image: url(@ICONS@/check.svg); }}
 QSlider::groove:horizontal {{ height: 4px; background: {BORDER}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ background: white; width: 14px; height: 14px; margin: -5px 0;
@@ -60,6 +69,21 @@ QToolTip {{ background: {FIELD}; color: {TEXT}; border: 1px solid {BORDER}; padd
 """
 
 
+def _icon_dir() -> str:
+    """Small SVG files the stylesheet points to (check mark, combo arrow)."""
+    import tempfile
+    from pathlib import Path
+
+    from . import icons
+
+    d = Path(tempfile.gettempdir()) / f"legenda-ao-vivo-icons-{__import__('os').getuid()}"
+    d.mkdir(exist_ok=True)
+    for name, color in (("check", "#ffffff"), ("chevron-down", MUTED), ("chevron-up", MUTED)):
+        data = icons.svg(name, color).replace(b'viewBox=', b'width="14" height="14" viewBox=')
+        (d / f"{name}.svg").write_bytes(data)
+    return d.as_posix()
+
+
 def apply(app):
     app.setStyle("Fusion")
     pal = QPalette()
@@ -72,4 +96,4 @@ def apply(app):
     for role in (QPalette.Text, QPalette.ButtonText, QPalette.WindowText):
         pal.setColor(QPalette.Disabled, role, QColor("#6b6f78"))
     app.setPalette(pal)
-    app.setStyleSheet(QSS)
+    app.setStyleSheet(QSS.replace("@ICONS@", _icon_dir()))

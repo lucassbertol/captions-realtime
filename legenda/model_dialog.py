@@ -118,12 +118,12 @@ class ModelDialog(QDialog):
                 continue
             r["bar"].hide()
             if self._gpu_from_python_env(it):
-                r["status"].setText("✓ já incluído nesta instalação")
+                r["status"].setText("Já incluído nesta instalação")
                 r["status"].setStyleSheet("color:#2ecc71")
                 r["btn"].setText("—")
                 r["btn"].setEnabled(False)
             elif models.installed(it):
-                r["status"].setText(f"✓ instalado ({fmt_mb(models.disk_mb(it))} no disco)")
+                r["status"].setText(f"Instalado ({fmt_mb(models.disk_mb(it))} no disco)")
                 r["status"].setStyleSheet("color:#2ecc71")
                 r["btn"].setText("Remover")
                 r["btn"].setEnabled(self.busy is None)

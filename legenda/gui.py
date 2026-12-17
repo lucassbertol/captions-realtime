@@ -1,23 +1,22 @@
 """Control window: start/stop, mode (audio or screen subtitles), look, history."""
 import sys
 
-from PyQt5.QtCore import QRectF, Qt, QTimer
-from PyQt5.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPen, QPixmap
+from PyQt5.QtCore import QRectF, QSize, Qt, QTimer
+from PyQt5.QtGui import QColor, QCursor, QFont, QIcon, QPainter, QPen, QPixmap
 from PyQt5.QtNetwork import QLocalServer, QLocalSocket
-from PyQt5.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout,
-                             QGroupBox, QHBoxLayout, QLabel, QMenu, QMessageBox, QPlainTextEdit,
-                             QProgressBar, QPushButton, QRadioButton, QSlider, QSpinBox,
-                             QSystemTrayIcon,
-                             QToolButton, QVBoxLayout, QWidget)
+from PyQt5.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QFrame,
+                             QHBoxLayout, QLabel, QMenu, QMessageBox, QPlainTextEdit,
+                             QProgressBar, QPushButton, QRadioButton, QScrollArea, QSlider,
+                             QSpinBox, QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget)
 
-from . import config, gpu, langs, models
+from . import config, gpu, icons, langs, models, theme, winsize
 from .engine import Engine
 from .ocr_engine import OcrEngine
 from .overlay import Overlay
 
 DEVICES = [("auto", "Automático (GPU se houver)"), ("cuda", "GPU (NVIDIA)"), ("cpu", "CPU")]
-STATE_COLORS = {"stopped": "#8a8f98", "loading": "#e0a500", "listening": "#2ecc71",
-                "error": "#e74c3c"}
+STATE_COLORS = {"stopped": "#8a8f98", "loading": "#e0a500", "listening": theme.OK,
+                "error": theme.DANGER}
 SAMPLE = ("Esta é uma legenda de exemplo para você ajustar o tamanho e a posição.",
           "This is a sample subtitle so you can adjust the size and position.")
 
@@ -46,21 +45,18 @@ def make_icon(color: str = "#2ecc71") -> QIcon:
     return QIcon(icon_pixmap(color))
 
 
-def dark_palette(app: QApplication):
-    app.setStyle("Fusion")
-    pal = QPalette()
-    base, alt, text = QColor("#1e1f24"), QColor("#2a2c33"), QColor("#e8e8ea")
-    for role, c in [(QPalette.ColorRole.Window, base), (QPalette.ColorRole.Base, QColor("#16171b")),
-                    (QPalette.ColorRole.AlternateBase, alt), (QPalette.ColorRole.Button, alt),
-                    (QPalette.ColorRole.Text, text), (QPalette.ColorRole.WindowText, text),
-                    (QPalette.ColorRole.ButtonText, text), (QPalette.ColorRole.ToolTipBase, alt),
-                    (QPalette.ColorRole.ToolTipText, text),
-                    (QPalette.ColorRole.Highlight, QColor("#2e86de")),
-                    (QPalette.ColorRole.HighlightedText, QColor("white"))]:
-        pal.setColor(role, c)
-    pal.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text, QColor("#666"))
-    pal.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText, QColor("#666"))
-    app.setPalette(pal)
+def dot_pixmap(color: str, dpr: float = 1.0, size: int = 10) -> QPixmap:
+    """Status dot, drawn (not a text character)."""
+    pm = QPixmap(round(size * dpr), round(size * dpr))
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(color))
+    p.drawEllipse(QRectF(0, 0, pm.width(), pm.height()))
+    p.end()
+    pm.setDevicePixelRatio(dpr)
+    return pm
 
 
 def slider(lo: int, hi: int, value: int) -> QSlider:
@@ -100,116 +96,223 @@ class MainWindow(QWidget):
 
         self.setWindowTitle("Legenda ao vivo")
         self.setWindowIcon(make_icon())
-        self.setMinimumWidth(520)
         self._build()
         self._wire()
         self._make_tray()
         self._set_state("stopped", "Parado — aperte Iniciar e dê play no vídeo")
 
     # ---------- layout ----------
-    def _build(self):
-        root = QVBoxLayout(self)
-        root.setSpacing(12)
-        root.setContentsMargins(16, 16, 16, 16)
+    MAIN_W = 440      # main column (logical px; fonts in pt follow the system scale)
+    PANEL_W = 430     # settings panel
 
+    def _card(self, title: str = "", icon_name: str = "") -> tuple:
+        card = QFrame()
+        card.setObjectName("card")
+        v = QVBoxLayout(card)
+        v.setContentsMargins(14, 12, 14, 14)
+        v.setSpacing(10)
+        if title:
+            head = QHBoxLayout()
+            head.setSpacing(8)
+            if icon_name:
+                ic = QLabel()
+                ic.setPixmap(icons.pixmap(icon_name, theme.MUTED, 16, self.devicePixelRatioF()))
+                head.addWidget(ic)
+            t = QLabel(title)
+            t.setObjectName("cardTitle")
+            head.addWidget(t)
+            head.addStretch(1)
+            v.addLayout(head)
+        return card, v
+
+    def _row(self, label: str, *widgets, stretch_first: bool = True) -> QWidget:
+        """A labelled line inside a card (a widget, so it can be hidden whole)."""
+        w = QWidget()
+        h = QHBoxLayout(w)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.setSpacing(8)
+        if label:
+            lbl = QLabel(label)
+            lbl.setMinimumWidth(96)
+            h.addWidget(lbl)
+        for i, x in enumerate(widgets):
+            h.addWidget(x, 1 if (i == 0 and stretch_first) else 0)
+        return w
+
+    def _button(self, text: str, icon_name: str = "", flat: bool = False) -> QPushButton:
+        b = QPushButton(("  " + text) if icon_name and text else text)
+        if icon_name:
+            b.setIcon(icons.icon(icon_name, theme.TEXT, 18))
+        if flat:
+            b.setObjectName("flat")
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        return b
+
+    def _build(self):
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        # ---------------- main page ----------------
+        self.page = QWidget()
+        self.page.setObjectName("page")
+        root = QVBoxLayout(self.page)
+        root.setSpacing(12)
+        root.setContentsMargins(18, 16, 18, 16)
+
+        head = QHBoxLayout()
+        head.setSpacing(10)
+        logo = QLabel()
+        logo.setPixmap(icon_pixmap(theme.ACCENT, 40))
+        head.addWidget(logo)
+        titles = QVBoxLayout()
+        titles.setSpacing(0)
         title = QLabel("Legenda ao vivo")
-        title.setFont(QFont("Sans", 16, QFont.Weight.Bold))
+        title.setObjectName("title")
         self.sub = QLabel()
-        self.sub.setStyleSheet("color:#9aa0a6")
-        head = QVBoxLayout()
-        head.setSpacing(0)
-        head.addWidget(title)
-        head.addWidget(self.sub)
+        self.sub.setObjectName("muted")
+        titles.addWidget(title)
+        titles.addWidget(self.sub)
+        head.addLayout(titles, 1)
+        self.gear = QToolButton()
+        self.gear.setObjectName("flat")
+        self.gear.setIcon(icons.icon("gear", theme.TEXT, 22))
+        self.gear.setIconSize(QSize(22, 22))
+        self.gear.setToolTip("Ajustes")
+        self.gear.setCheckable(True)
+        self.gear.setCursor(Qt.CursorShape.PointingHandCursor)
+        head.addWidget(self.gear)
         root.addLayout(head)
 
-        modes = QHBoxLayout()
-        self.mode_audio = QRadioButton("Ouvir o áudio")
-        self.mode_screen = QRadioButton("Ler legenda da tela")
-        self.mode_audio.setToolTip("Reconhece a fala em inglês do vídeo e traduz.")
-        self.mode_screen.setToolTip("Lê a legenda que já vem gravada na imagem do vídeo e traduz.")
+        # mode: segmented buttons (the hidden radios keep the old API)
+        self.mode_audio = QRadioButton("Ouvir o áudio", self)
+        self.mode_screen = QRadioButton("Ler legenda da tela", self)
+        self.mode_audio.hide()
+        self.mode_screen.hide()
         (self.mode_screen if self.cfg["mode"] == "screen" else self.mode_audio).setChecked(True)
-        modes.addWidget(QLabel("Modo:"))
-        modes.addWidget(self.mode_audio)
-        modes.addWidget(self.mode_screen)
-        modes.addStretch(1)
-        root.addLayout(modes)
+        seg = QHBoxLayout()
+        seg.setSpacing(0)
+        self.seg_audio = self._button("Ouvir o áudio", "speaker")
+        self.seg_screen = self._button("Ler legenda da tela", "screen")
+        self.seg_audio.setToolTip("Reconhece a fala em inglês do vídeo e traduz.")
+        self.seg_screen.setToolTip("Lê a legenda que já vem gravada na imagem do vídeo e traduz.")
+        self.seg_group = QButtonGroup(self)
+        for b, pos in ((self.seg_audio, "first"), (self.seg_screen, "last")):
+            b.setObjectName("seg")
+            b.setProperty(pos, True)
+            b.setCheckable(True)
+            self.seg_group.addButton(b)
+            seg.addWidget(b, 1)
+        root.addLayout(seg)
 
-        self.btn = QPushButton("▶  Iniciar legendas")
-        self.btn.setMinimumHeight(48)
-        self.btn.setFont(QFont("Sans", 12, QFont.Weight.Bold))
-        root.addWidget(self.btn)
-
-        st = QHBoxLayout()
-        self.dot = QLabel("●")
-        self.status = QLabel()
-        self.status.setWordWrap(True)
-        st.addWidget(self.dot)
-        st.addWidget(self.status, 1)
-        root.addLayout(st)
-
-        # screen subtitles
-        self.g_screen = QGroupBox("Leitura de tela")
-        fs = QFormLayout(self.g_screen)
+        # screen mode card
+        self.g_screen, fs = self._card("Legenda do vídeo", "screen")
         self.ocr_src = QComboBox()
         self.ocr_tgt = QComboBox()
-        self.manage_ocr = QPushButton("Modelos…")
-        self.manage_ocr.setToolTip("Baixar ou remover leitores de legenda e tradutores")
-        rs = QHBoxLayout(); rs.addWidget(self.ocr_src, 1); rs.addWidget(self.manage_ocr)
-        fs.addRow("Legenda em:", rs)
-        fs.addRow("Traduzir para:", self.ocr_tgt)
+        fs.addWidget(self._row("Legenda em", self.ocr_src))
+        fs.addWidget(self._row("Traduzir para", self.ocr_tgt))
         self._fill_langs()
-        self.pick_area = QPushButton("Marcar área da legenda")
+        self.pick_area = self._button("Marcar área", "area")
+        self.pick_area.setToolTip("Arraste um retângulo em volta de onde a legenda aparece")
         self.area_lbl = QLabel()
-        self.area_lbl.setStyleSheet("color:#9aa0a6")
-        ra = QHBoxLayout(); ra.addWidget(self.pick_area); ra.addWidget(self.area_lbl, 1)
-        fs.addRow(ra)
+        self.area_lbl.setObjectName("muted")
+        fs.addWidget(self._row("", self.pick_area, self.area_lbl, stretch_first=False))
         self.cover = QCheckBox("Cobrir a legenda original")
         self.cover.setChecked(self.cfg["ocr_cover"])
-        fs.addRow(self.cover)
-        self.ocr_timing = QLabel("—")
-        self.ocr_timing.setStyleSheet("color:#9aa0a6")
-        fs.addRow("Tempo:", self.ocr_timing)
+        fs.addWidget(self.cover)
         root.addWidget(self.g_screen)
 
-        # audio
-        g_audio = self.g_audio = QGroupBox("Áudio")
-        fa = QFormLayout(g_audio)
-        row = QHBoxLayout()
+        # audio mode card
+        self.g_audio, fa = self._card("Som do computador", "speaker")
         self.source = QComboBox()
         self.refresh = QToolButton()
-        self.refresh.setText("⟳")
+        self.refresh.setIcon(icons.icon("refresh", theme.TEXT, 18))
         self.refresh.setToolTip("Atualizar lista de saídas de som")
-        row.addWidget(self.source, 1)
-        row.addWidget(self.refresh)
-        fa.addRow("Ouvir de:", row)
+        fa.addWidget(self._row("Ouvir de", self.source, self.refresh))
         self.meter = QProgressBar()
         self.meter.setRange(0, 100)
         self.meter.setTextVisible(False)
-        self.meter.setFixedHeight(10)
-        fa.addRow("Nível:", self.meter)
-        self.sens = slider(10, 90, round(100 - self.cfg["vad_threshold"] * 100))
-        self.sens.setToolTip("O detector de voz separa fala de música e barulho. Diminua se "
-                             "aparecerem legendas falsas; aumente se falas baixas forem ignoradas.")
-        fa.addRow("Sensibilidade:", self.sens)
-        root.addWidget(g_audio)
+        self.meter.setFixedHeight(6)
+        self.meter.setToolTip("Verde quando detecta voz, azul para outros sons")
+        fa.addWidget(self.meter)
+        root.addWidget(self.g_audio)
 
-        # look
-        g_look = QGroupBox("Legenda na tela")
-        fl = self.fl_look = QFormLayout(g_look)
+        self.btn = QPushButton("Iniciar legendas")
+        self.btn.setObjectName("primary")
+        self.btn.setIconSize(QSize(18, 18))
+        self.btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        root.addWidget(self.btn)
+
+        st = QHBoxLayout()
+        st.setSpacing(8)
+        self.dot = QLabel()
+        self.status = QLabel()
+        self.status.setWordWrap(True)
+        self.status.setObjectName("muted")
+        st.addWidget(self.dot, 0, Qt.AlignmentFlag.AlignTop)
+        st.addWidget(self.status, 1)
+        root.addLayout(st)
+
+        # history (collapsed)
+        self.hist_btn = self._button("Histórico", "chevron-down", flat=True)
+        self.hist_btn.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        hb_row = QHBoxLayout()
+        hb_row.addWidget(self.hist_btn)
+        hb_row.addStretch(1)
+        root.addLayout(hb_row)
+        self.hist_box = QWidget()
+        vh = QVBoxLayout(self.hist_box)
+        vh.setContentsMargins(0, 0, 0, 0)
+        self.history = QPlainTextEdit()
+        self.history.setReadOnly(True)
+        self.history.setMinimumHeight(120)
+        self.history.setMaximumBlockCount(2000)
+        vh.addWidget(self.history, 1)
+        hb = QHBoxLayout()
+        hb.addStretch(1)
+        self.copy = self._button("Copiar", "copy")
+        self.clear = self._button("Limpar", "trash")
+        hb.addWidget(self.copy)
+        hb.addWidget(self.clear)
+        vh.addLayout(hb)
+        self.hist_box.hide()
+        root.addWidget(self.hist_box, 1)
+        self.spacer = QWidget()
+        root.addWidget(self.spacer, 1)
+
+        self.main_scroll = self._scroll(self.page)
+        self.main_scroll.setMinimumWidth(self.MAIN_W)
+        outer.addWidget(self.main_scroll, 1)
+
+        # ---------------- settings panel ----------------
+        panel = QWidget()
+        panel.setObjectName("page")
+        sp = QVBoxLayout(panel)
+        sp.setContentsMargins(6, 16, 18, 16)
+        sp.setSpacing(12)
+        shead = QHBoxLayout()
+        self.settings_back = QToolButton()
+        self.settings_back.setObjectName("flat")
+        self.settings_back.setIcon(icons.icon("back", theme.TEXT, 20))
+        self.settings_back.setToolTip("Fechar ajustes")
+        self.settings_back.setCursor(Qt.CursorShape.PointingHandCursor)
+        shead.addWidget(self.settings_back)
+        stitle = QLabel("Ajustes")
+        stitle.setObjectName("title")
+        shead.addWidget(stitle, 1)
+        sp.addLayout(shead)
+
+        g_look, fl = self._card("Legenda na tela")
         self.font_size = slider(16, 72, self.cfg["font_size"])
         self.font_lbl = QLabel()
-        r1 = QHBoxLayout(); r1.addWidget(self.font_size, 1); r1.addWidget(self.font_lbl)
-        fl.addRow("Tamanho:", r1)
+        fl.addWidget(self._row("Tamanho", self.font_size, self.font_lbl))
         self.margin = slider(0, 600, self.cfg["margin"])
         self.margin_lbl = QLabel()
-        r2 = QHBoxLayout(); r2.addWidget(self.margin, 1); r2.addWidget(self.margin_lbl)
-        fl.addRow("Altura:", r2)
-        self.audio_only = [r2]  # rows that only make sense in audio mode
+        r_margin = self._row("Altura", self.margin, self.margin_lbl)
+        fl.addWidget(r_margin)
         self.bg = slider(0, 255, self.cfg["bg_alpha"])
         self.bg_lbl = QLabel()
-        r3 = QHBoxLayout(); r3.addWidget(self.bg, 1); r3.addWidget(self.bg_lbl)
-        fl.addRow("Fundo:", r3)
-        r4 = QHBoxLayout()
+        fl.addWidget(self._row("Fundo", self.bg, self.bg_lbl))
         self.max_words = QSpinBox()
         self.max_words.setRange(0, 40)
         self.max_words.setValue(self.cfg["max_words"])
@@ -217,70 +320,147 @@ class MainWindow(QWidget):
         self.max_words.setSuffix(" palavras")
         self.max_words.setToolTip("Quando a legenda passa desse número de palavras, "
                                   "ela é apagada e começa uma nova.")
-        fl.addRow("Máx. na tela:", self.max_words)
-        self.audio_only.append(self.max_words)
+        r_words = self._row("Máx. na tela", self.max_words)
+        fl.addWidget(r_words)
         self.show_en = QCheckBox("Mostrar o inglês também")
         self.show_en.setChecked(self.cfg["show_en"])
-        self.preview = QPushButton("Ver exemplo")
-        r4.addWidget(self.show_en, 1)
-        r4.addWidget(self.preview)
-        fl.addRow(r4)
-        self.two_lines = QCheckBox("Mostrar a frase anterior em cima (mais apagada)")
+        fl.addWidget(self.show_en)
+        self.two_lines = QCheckBox("Mostrar a frase anterior em cima")
+        self.two_lines.setToolTip("A legenda anterior sobe uma linha, mais apagada")
         self.two_lines.setChecked(self.cfg["two_lines"])
-        fl.addRow(self.two_lines)
-        self.audio_only.append(self.two_lines)
-        hk = QLabel("⌨  " + self.hotkey_text)
-        hk.setStyleSheet("color:#9aa0a6")
-        fl.addRow(hk)
-        root.addWidget(g_look)
+        fl.addWidget(self.two_lines)
+        self.audio_only = [r_margin, r_words, self.show_en, self.two_lines]
+        self.preview = self._button("Ver exemplo")
+        kb = QLabel()
+        kb.setPixmap(icons.pixmap("keyboard", theme.MUTED, 16, self.devicePixelRatioF()))
+        hk = QLabel(self.hotkey_text)
+        hk.setObjectName("muted")
+        hk.setWordWrap(True)
+        rk = QHBoxLayout()
+        rk.addWidget(kb)
+        rk.addWidget(hk, 1)
+        rk.addWidget(self.preview)
+        fl.addLayout(rk)
+        sp.addWidget(g_look)
 
-        # advanced
-        g_adv = self.g_adv = QGroupBox("Reconhecimento de voz")
-        fv = QFormLayout(g_adv)
+        self.g_adv, fv = self._card("Reconhecimento de voz")
         self.model = QComboBox()
-        self.manage = QPushButton("Modelos…")
-        self.manage.setToolTip("Baixar ou remover modelos de voz, o tradutor e a aceleração por GPU")
-        rm = QHBoxLayout(); rm.addWidget(self.model, 1); rm.addWidget(self.manage)
-        fv.addRow("Modelo:", rm)
+        self.model.setMinimumContentsLength(12)
+        self.model.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLength)
+        fv.addWidget(self._row("Modelo", self.model))
         self.gpu_hint = QLabel("Placa NVIDIA encontrada: baixe a \"Aceleração por placa NVIDIA\" "
                                "em Modelos para ficar bem mais rápido.")
         self.gpu_hint.setWordWrap(True)
-        self.gpu_hint.setStyleSheet("color:#e0a500")
-        fv.addRow(self.gpu_hint)
+        self.gpu_hint.setObjectName("warn")
+        fv.addWidget(self.gpu_hint)
         self._fill_models()
         self.device = QComboBox()
         for d, label in DEVICES:
             self.device.addItem(label, d)
         self.device.setCurrentIndex(max(0, self.device.findData(self.cfg["device"])))
-        fv.addRow("Processar na:", self.device)
-        self.stable = QCheckBox("Legenda mais estável (treme menos, +0,5 s de atraso)")
+        fv.addWidget(self._row("Processar na", self.device))
+        self.sens = slider(10, 90, round(100 - self.cfg["vad_threshold"] * 100))
+        self.sens.setToolTip("O detector de voz separa fala de música e barulho. Diminua se "
+                             "aparecerem legendas falsas; aumente se falas baixas forem ignoradas.")
+        fv.addWidget(self._row("Sensibilidade", self.sens))
+        self.stable = QCheckBox("Legenda mais estável (+0,5 s de atraso)")
+        self.stable.setToolTip("Só mostra palavras confirmadas: treme menos")
         self.stable.setChecked(self.cfg["stable"])
-        fv.addRow(self.stable)
+        fv.addWidget(self.stable)
         self.timing = QLabel("—")
-        self.timing.setStyleSheet("color:#9aa0a6")
-        fv.addRow("Tempo:", self.timing)
-        root.addWidget(g_adv)
+        self.timing.setObjectName("muted")
+        fv.addWidget(self._row("Tempo", self.timing))
+        self.manage = self._button("Modelos de voz e tradutor", "models")
+        self.manage.setToolTip("Baixar ou remover modelos de voz, o tradutor e a aceleração por GPU")
+        fv.addWidget(self.manage)
+        sp.addWidget(self.g_adv)
 
-        # history
-        g_hist = QGroupBox("Histórico")
-        vh = QVBoxLayout(g_hist)
-        self.history = QPlainTextEdit()
-        self.history.setReadOnly(True)
-        self.history.setMinimumHeight(140)
-        self.history.setMaximumBlockCount(2000)
-        vh.addWidget(self.history)
-        hb = QHBoxLayout()
-        hb.addStretch(1)
-        self.copy = QPushButton("Copiar")
-        self.clear = QPushButton("Limpar")
-        hb.addWidget(self.copy)
-        hb.addWidget(self.clear)
-        vh.addLayout(hb)
-        root.addWidget(g_hist, 1)
+        self.g_screen_adv, fo = self._card("Leitura de tela")
+        self.ocr_timing = QLabel("—")
+        self.ocr_timing.setObjectName("muted")
+        fo.addWidget(self._row("Tempo", self.ocr_timing))
+        self.manage_ocr = self._button("Leitores e tradutores", "models")
+        self.manage_ocr.setToolTip("Baixar ou remover leitores de legenda e tradutores")
+        fo.addWidget(self.manage_ocr)
+        sp.addWidget(self.g_screen_adv)
+        sp.addStretch(1)
+
+        self.settings = self._scroll(panel)
+        self.settings.setFixedWidth(self.PANEL_W)
+        self.settings.hide()
+        outer.addWidget(self.settings)
 
         self._fill_sources()
         self._update_labels()
         self._mode_changed()
+
+    def _scroll(self, inner: QWidget) -> QScrollArea:
+        s = QScrollArea()
+        s.setWidget(inner)
+        s.setWidgetResizable(True)
+        s.setFrameShape(QFrame.Shape.NoFrame)
+        s.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        return s
+
+    def _avail(self):
+        scr = self.screen() if hasattr(self, "screen") else None
+        return (scr or QApplication.primaryScreen()).availableGeometry()
+
+    def _settings_docked(self) -> bool:
+        """Side by side when the screen is wide enough; otherwise it replaces the main page."""
+        return self._avail().width() >= self.MAIN_W + self.PANEL_W + 40
+
+    def toggle_settings(self):
+        opening = not self.settings.isVisible() if self.isVisible() else \
+            not self.settings.isVisibleTo(self)
+        self.gear.setChecked(opening)
+        if opening:
+            docked = self._settings_docked()
+            self.main_scroll.setVisible(docked)
+            self.settings.setFixedWidth(self.PANEL_W if docked else max(self.width(), self.MAIN_W))
+            self.settings.show()
+            if docked and self.isVisible():
+                g, a = self.geometry(), self._avail()
+                w = self.main_scroll.width() + self.PANEL_W
+                x = min(g.x(), a.right() - w)
+                self.setGeometry(max(a.x(), x), g.y(), w, g.height())
+        else:
+            was_docked = self.main_scroll.isVisibleTo(self)
+            self.settings.hide()
+            self.main_scroll.show()
+            if was_docked and self.isVisible():
+                g = self.geometry()
+                self.resize(max(self.MAIN_W, g.width() - self.PANEL_W), g.height())
+        self._settings_open = opening
+        self._fit_height()
+
+    def toggle_history(self):
+        show = not self.hist_box.isVisibleTo(self)
+        self.hist_box.setVisible(show)
+        self.spacer.setVisible(not show)
+        self.hist_btn.setIcon(icons.icon("chevron-up" if show else "chevron-down", theme.TEXT, 18))
+        self._fit_height()
+
+    def _fit_height(self, extra: int = 0):
+        """Window as tall as the main page needs (at most 85% of the screen), keeping it
+        on screen. Called when the content changes (mode, history)."""
+        if not self.isVisible() or self.isMaximized() or self.isFullScreen():
+            return
+        self.page.layout().activate()
+        g, a = self.geometry(), self._avail()
+        cap = int(a.height() * winsize.MAX_FRACTION)
+        need = self.page.sizeHint().height()
+        if self.settings.isVisibleTo(self):  # the open settings panel wants room too
+            need = max(need, self.settings.widget().sizeHint().height())
+        h = min(need + extra, cap)
+        y = min(g.y(), a.y() + a.height() - h - 8)
+        self.setGeometry(g.x(), max(a.y(), y), g.width(), h)
+
+    def main_width(self) -> int:
+        """Window width without the settings panel (what is saved)."""
+        if self.settings.isVisibleTo(self) and self.main_scroll.isVisibleTo(self):
+            return self.width() - self.PANEL_W
+        return self.width()
 
     def _fill_langs(self):
         for combo, names, key in ((self.ocr_src, langs.SOURCES, "ocr_src"),
@@ -307,27 +487,22 @@ class MainWindow(QWidget):
 
     def _mode_changed(self):
         screen = self.screen_mode()
+        (self.seg_screen if screen else self.seg_audio).setChecked(True)
         self.g_screen.setVisible(screen)
         self.g_audio.setVisible(not screen)
         self.g_adv.setVisible(not screen)
-        self.show_en.setVisible(not screen)
-        for field in self.audio_only:
-            label = self.fl_look.labelForField(field)
-            if label:
-                label.setVisible(not screen)
-            items = [field.itemAt(i).widget() for i in range(field.count())] \
-                if hasattr(field, "itemAt") else [field]
-            for wdg in items:
-                if wdg:
-                    wdg.setVisible(not screen)
+        self.g_screen_adv.setVisible(screen)
+        for w in self.audio_only:
+            w.setVisible(not screen)
         if screen:
-            self.sub.setText(f"Legenda em {langs.SOURCES[self.ocr_src.currentData()]} → "
+            self.sub.setText(f"{langs.SOURCES[self.ocr_src.currentData()]} → "
                              f"{langs.TARGETS[self.ocr_tgt.currentData()]} · grátis e offline")
         else:
             self.sub.setText("Inglês → Português (BR) · grátis e offline")
             self.overlay.audio_mode()
         a = self.cfg["ocr_area"]
-        self.area_lbl.setText(f"{a[2]} × {a[3]} em ({a[0]}, {a[1]})" if a else "nenhuma área marcada")
+        self.area_lbl.setText(f"{a[2]} × {a[3]} px" if a else "nenhuma área marcada")
+        self._fit_height()
         self._save()
 
     def _pick_area(self) -> bool:
@@ -375,6 +550,11 @@ class MainWindow(QWidget):
     # ---------- behaviour ----------
     def _wire(self):
         self.btn.clicked.connect(self.toggle)
+        self.gear.clicked.connect(lambda: self.toggle_settings())
+        self.settings_back.clicked.connect(lambda: self.toggle_settings())
+        self.hist_btn.clicked.connect(self.toggle_history)
+        self.seg_audio.clicked.connect(lambda: self.mode_audio.setChecked(True))
+        self.seg_screen.clicked.connect(lambda: self.mode_screen.setChecked(True))
         self.refresh.clicked.connect(self._fill_sources)
         self.manage.clicked.connect(lambda: self.open_models())
         for s in (self.font_size, self.margin, self.bg):
@@ -444,7 +624,7 @@ class MainWindow(QWidget):
             max_words=self.max_words.value(), two_lines=self.two_lines.isChecked(),
             stable=self.stable.isChecked(), mode="screen" if self.screen_mode() else "audio",
             ocr_src=self.ocr_src.currentData(), ocr_tgt=self.ocr_tgt.currentData(),
-            ocr_cover=self.cover.isChecked())
+            ocr_cover=self.cover.isChecked(), window=self.cfg.get("window", []))
         try:
             config.save(self.cfg)
         except OSError:
@@ -548,20 +728,22 @@ class MainWindow(QWidget):
 
     def _set_state(self, state: str, msg: str):
         color = STATE_COLORS.get(state, "#8a8f98")
-        self.dot.setStyleSheet(f"color:{color}; font-size:16px")
+        self.dot.setPixmap(dot_pixmap(color, self.devicePixelRatioF()))
         self.status.setText(msg)
         running = state in ("loading", "listening")
         self.btn.setEnabled(True)
-        self.btn.setText("■  Parar legendas" if running else "▶  Iniciar legendas")
-        self.btn.setStyleSheet(
-            "QPushButton{background:%s;color:white;border-radius:8px}"
-            "QPushButton:disabled{background:#444}" % ("#c0392b" if running else "#2e86de"))
+        self.btn.setText("  Parar legendas" if running else "  Iniciar legendas")
+        self.btn.setIcon(icons.icon("stop" if running else "play", "#ffffff", 18))
+        self.btn.setProperty("running", running)
+        self.btn.style().unpolish(self.btn)
+        self.btn.style().polish(self.btn)
         for w in (self.source, self.model, self.device, self.refresh, self.sens, self.stable,
-                  self.manage, self.mode_audio, self.mode_screen, self.ocr_src, self.ocr_tgt,
-                  self.manage_ocr, self.pick_area, self.cover):
+                  self.manage, self.mode_audio, self.mode_screen, self.seg_audio, self.seg_screen,
+                  self.ocr_src, self.ocr_tgt, self.manage_ocr, self.pick_area, self.cover):
             w.setEnabled(not running)
         if not running:
             self.timing.setText("—")
+            self.ocr_timing.setText("—")
             self.overlay.clear()
         if self.tray:
             self.tray.setIcon(make_icon(color))
@@ -573,26 +755,50 @@ class MainWindow(QWidget):
             return
         self._voice = voice
         # green while the detector hears speech, blue for other sounds
-        self.meter.setStyleSheet("QProgressBar::chunk{background:%s}"
-                                 % ("#2ecc71" if voice else "#2e86de"))
+        self.meter.setStyleSheet("QProgressBar::chunk{background:%s;border-radius:3px}"
+                                 % (theme.OK if voice else theme.ACCENT))
 
     def _on_ocr_text(self, kind: str, out: str, orig: str):
         cover = self.cfg["ocr_cover"] and self.can_cover
         self.overlay.show_area(out if kind == "final" else "", orig, self.cfg["ocr_area"], cover)
         if kind == "final":
-            self.history.appendPlainText(f"{out}\n    ↳ {orig}\n")
+            self.history.appendPlainText(f"{out}\n    {orig}\n")
 
     def _on_text(self, kind: str, pt: str, en: str):
         self.overlay.show_text(pt, en, kind=kind)
         if kind == "final":
-            self.history.appendPlainText(f"{pt}\n    ↳ {en}\n")
+            self.history.appendPlainText(f"{pt}\n    {en}\n")
 
     def show_window(self):
         self.showNormal()
         self.raise_()
         self.activateWindow()
 
+    def place_window(self):
+        """Saved size and position if they still fit a connected screen; otherwise centered
+        on the screen under the mouse, at most 85% of its height."""
+        screens = [s.availableGeometry() for s in QApplication.screens()]
+        rects = [(r.x(), r.y(), r.width(), r.height()) for r in screens]
+        geo = winsize.restore_geometry(self.cfg["window"], rects)
+        if geo is None:
+            scr = QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
+            a = scr.availableGeometry()
+            hint = self.sizeHint()
+            geo = winsize.initial_geometry(max(hint.width(), self.MAIN_W), hint.height(),
+                                           (a.x(), a.y(), a.width(), a.height()))
+        self.setGeometry(*geo)
+
+    def _remember_geometry(self):
+        if self.isVisible() and not self.isMinimized():
+            g = self.geometry()
+            self.cfg["window"] = [g.x(), g.y(), self.main_width(), g.height()]
+
+    def hideEvent(self, e):
+        self._remember_geometry()
+        super().hideEvent(e)
+
     def quit(self):
+        self._remember_geometry()
         self.quitting = True
         self.stop_all(wait=True)
         self._save()
@@ -635,8 +841,9 @@ def main():
     if already_running():
         return
     app.setQuitOnLastWindowClosed(False)
-    dark_palette(app)
+    theme.apply(app)
     w = MainWindow(app)
+    w.place_window()
     w.show()
     QLocalServer.removeServer(INSTANCE)  # leftover from a crash
     server = QLocalServer()
