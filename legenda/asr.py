@@ -19,20 +19,22 @@ class WhisperASR:
         name = model
         model = local_model(name)
 
+        self.lang = None if name.endswith(".en") else "en"
         if device in ("auto", "cuda"):
             try:
                 self.m = WhisperModel(model, device="cuda", compute_type="int8_float16")
                 self.device = "cuda"
+                self(np.zeros(16000, dtype=np.float32))  # warm-up: missing CUDA libs fail here
             except Exception as e:  # no GPU / missing CUDA libs
                 if device == "cuda":
                     raise
                 print(f"[legenda] GPU indisponível ({e}); usando CPU.", file=sys.stderr)
+                self.m = None
                 device = "cpu"
         if device == "cpu":
             self.m = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=8)
             self.device = "cpu"
-        self.lang = None if name.endswith(".en") else "en"
-        self(np.zeros(16000, dtype=np.float32))  # warm-up
+            self(np.zeros(16000, dtype=np.float32))  # warm-up
 
     def __call__(self, audio: np.ndarray, prompt: str = "") -> list[Seg]:
         segs, _ = self.m.transcribe(

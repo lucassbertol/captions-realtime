@@ -1,2 +1,2 @@
 """Legenda ao vivo: legendas traduzidas em tempo real (áudio ou legenda da tela)."""
-__version__ = "1.3.1"
+__version__ = "1.4.0"
