@@ -1,10 +1,11 @@
-"""User settings, saved as JSON in ~/.config/legenda-ao-vivo/config.json."""
+"""User settings, saved as JSON in the config folder (see paths.py):
+~/.config/legenda-ao-vivo/config.json, or %APPDATA%/legenda-ao-vivo/config.json on Windows."""
 import json
-import os
 from pathlib import Path
 
-PATH = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) \
-    / "legenda-ao-vivo" / "config.json"
+from .paths import config_dir
+
+PATH = config_dir() / "config.json"
 
 DEFAULTS = {
     "source": "",          # "" = saída de som padrão
@@ -22,7 +23,7 @@ DEFAULTS = {
     "mode": "audio",       # "audio" | "screen"
     "ocr_src": "en",       # língua da legenda gravada no vídeo
     "ocr_tgt": "pt",       # língua da tradução
-    "ocr_area": [],        # [x, y, largura, altura] em pixels do X; [] = não marcada
+    "ocr_area": [],        # [x, y, largura, altura] em pixels reais da tela; [] = não marcada
     "ocr_cover": True,     # a tradução cobre a legenda original
     "window": [],          # posição e tamanho da janela (vazio = automático)
 }

@@ -9,6 +9,7 @@
 - Screen mode (`show_area`): the translation of a burned-in subtitle, drawn
   over the marked strip (or just above it), font shrunk until it fits.
 """
+import sys
 import time
 
 from PyQt5.QtCore import QRectF, Qt, QTimer
@@ -86,7 +87,7 @@ class Overlay(QWidget):
 
     # --- screen mode ---
     def show_area(self, text: str, original: str, area: tuple[int, int, int, int], cover: bool):
-        """Show `text` over the subtitle strip `area` (X pixels); "" hides it."""
+        """Show `text` over the subtitle strip `area` (real screen pixels); "" hides it."""
         self.clear()
         self.area, self.area_cover = tuple(area), cover
         self.area_text, self.en = text, original
@@ -100,8 +101,24 @@ class Overlay(QWidget):
             y = max(0, y - h)  # same size, just above the original subtitle
         self.setGeometry(x, y, w, h)
 
+    def set_capture_hidden(self, hidden: bool) -> bool:
+        """Windows: leave this window out of screen captures, so the screen mode
+        can read the subtitle under our translation. True if Windows agreed
+        (Windows 10 2004 or newer). Linux reads the window below instead."""
+        if sys.platform != "win32":
+            return False
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.WinDLL("user32")
+        user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
+        WDA_NONE, WDA_EXCLUDEFROMCAPTURE = 0x0, 0x11
+        return bool(user32.SetWindowDisplayAffinity(
+            int(self.winId()), WDA_EXCLUDEFROMCAPTURE if hidden else WDA_NONE))
+
     def audio_mode(self):
         """Back to the audio-mode band at the bottom of the screen."""
+        self.set_capture_hidden(False)  # screenshots and recordings show it again
         self.area, self.area_text = None, ""
         self.set_style(self.font_size, self.show_en, self.bottom_margin, self.bg_alpha,
                        self.max_words, self.two_lines)

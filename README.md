@@ -11,12 +11,14 @@ Grátis, offline e sem conta.
 <a href="README.en.md"><img src="https://img.shields.io/badge/English-read_in_English-30333b?style=for-the-badge" alt="Read in English"></a>
 
 <a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/github/v/release/lucassbertol/captions-realtime?label=vers%C3%A3o&color=3b82f6" alt="Versão"></a>
+<img src="https://img.shields.io/badge/Windows-10_%7C_11-0078d4" alt="Windows 10 e 11">
 <img src="https://img.shields.io/badge/Linux-x86__64-30a46c" alt="Linux x86_64">
 <img src="https://img.shields.io/badge/100%25-offline-5b5bd6" alt="100% offline">
 <img src="https://img.shields.io/badge/sem_conta-sem_token-8a8f98" alt="Sem conta e sem token">
 
 <br>
-<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Baixar_o_AppImage-3b82f6?style=for-the-badge&logo=linux&logoColor=white" alt="Baixar o AppImage"></a>
+<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Baixar_para_Windows-0078d4?style=for-the-badge&logo=windows&logoColor=white" alt="Baixar para Windows"></a>
+<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Baixar_o_AppImage_(Linux)-3b82f6?style=for-the-badge&logo=linux&logoColor=white" alt="Baixar o AppImage para Linux"></a>
 
 </div>
 
@@ -44,7 +46,7 @@ São dois modos:
 
 - **Um botão só.** Escolha o modo e aperte **Instalar e iniciar**: o app mostra o que vai
   baixar, baixa com barra de progresso e já começa.
-- **Baixa só o que você usa.** O AppImage não traz modelos, e cada língua é um download à parte.
+- **Baixa só o que você usa.** O programa não traz modelos, e cada língua é um download à parte.
 - **Legenda estilo TV.** Frases que não ficam mudando, a frase anterior em cima e um
   limite de palavras na tela. O atalho **Ctrl+Alt+H** esconde e mostra a legenda.
 - **Rápido com placa NVIDIA**, e também funciona só na CPU.
@@ -60,6 +62,22 @@ São dois modos:
 </div>
 
 ## Instalação
+
+### Windows
+
+1. Baixe o **`LegendaAoVivo-<versão>-Windows-x64-Setup.exe`** na página de
+   [Releases](https://github.com/lucassbertol/captions-realtime/releases/latest).
+2. Dê dois cliques nele. Não pede senha de administrador: instala só para o seu usuário e
+   cria o atalho no menu Iniciar.
+3. Se aparecer **"O Windows protegeu o computador"**, clique em **Mais informações →
+   Executar assim mesmo**. O aviso aparece porque o instalador não tem assinatura paga.
+
+O instalador tem ~72 MB e já traz o Python e todas as bibliotecas (sem modelos). Para
+desinstalar, use **Configurações → Aplicativos**; ele pergunta se apaga também os modelos.
+
+**Requisitos:** Windows 10 (versão 2004 ou mais nova) ou Windows 11, 64 bits.
+
+### Linux
 
 1. Baixe o **`LegendaAoVivo-x86_64.AppImage`** na página de
    [Releases](https://github.com/lucassbertol/captions-realtime/releases/latest).
@@ -143,6 +161,9 @@ Tempo de cada atualização da legenda, medido numa GTX 1650 Super:
 ./LegendaAoVivo-x86_64.AppImage --list-sources            # lista as saídas de som
 ```
 
+No Windows, as mesmas opções valem para o `LegendaAoVivo.exe`, que fica em
+`%LOCALAPPDATA%\Programs\Legenda ao vivo\`.
+
 ## Grátis para sempre, sem conta e sem token
 
 Tudo é código aberto e roda no seu PC. Nada usa API paga, chave ou login.
@@ -154,22 +175,21 @@ Tudo é código aberto e roda no seu PC. Nada usa API paga, chave ou login.
 | Leitura de legendas | [RapidOCR](https://github.com/RapidAI/RapidOCR) + modelos PaddleOCR, OpenCV | Apache-2.0 |
 | Tradução | [Opus-MT](https://github.com/Helsinki-NLP/Opus-MT) via [CTranslate2](https://github.com/OpenNMT/CTranslate2) | CC-BY 4.0 / MIT |
 | Aceleração GPU (opcional) | NVIDIA cuBLAS e cuDNN, baixados do PyPI | Licença NVIDIA (gratuita) |
-| Interface e atalho | PyQt5, python-xlib | GPL / LGPL |
-| Captura de áudio | parec (PipeWire / PulseAudio) | LGPL |
+| Interface e atalho | PyQt5, python-xlib (Linux) | GPL / LGPL |
+| Captura de áudio | parec (PipeWire / PulseAudio) no Linux, [SoundCard](https://github.com/bastibe/SoundCard) (WASAPI) no Windows | LGPL / BSD-3 |
 
 Os modelos vêm de servidores públicos (Hugging Face, Universidade de Helsinque,
 ModelScope, PyPI), sem login. Depois de baixados, o app **não usa a internet**: ele foi
-testado com a rede totalmente bloqueada. Guarde uma cópia de
-`~/.local/share/legenda-ao-vivo/` e ele continua funcionando mesmo que esses sites saiam
-do ar.
+testado com a rede totalmente bloqueada. Guarde uma cópia da pasta de modelos (veja abaixo)
+e ele continua funcionando mesmo que esses sites saiam do ar.
 
 ## Onde ficam os arquivos
 
-| O quê | Onde |
-|---|---|
-| Configurações | `~/.config/legenda-ao-vivo/config.json` |
-| Modelos e aceleração GPU | `~/.local/share/legenda-ao-vivo/` |
-| Registro de mensagens | `~/.cache/legenda-ao-vivo/legenda.log` |
+| O quê | Linux | Windows |
+|---|---|---|
+| Configurações | `~/.config/legenda-ao-vivo/config.json` | `%APPDATA%\legenda-ao-vivo\config.json` |
+| Modelos e aceleração GPU | `~/.local/share/legenda-ao-vivo/` | `%LOCALAPPDATA%\legenda-ao-vivo\` |
+| Registro de mensagens | `~/.cache/legenda-ao-vivo/legenda.log` | `%LOCALAPPDATA%\legenda-ao-vivo\cache\legenda.log` |
 
 ## Perguntas frequentes
 
@@ -182,7 +202,7 @@ avisa quando isso acontece e continua funcionando, só que com a tradução logo
 legenda original.
 
 **Funciona no Wayland?**
-Ainda não: o app precisa de uma sessão X11. Na tela de login, escolha a sessão "X11" ou "Xorg".
+No Linux, ainda não: o app precisa de uma sessão X11. Na tela de login, escolha a sessão "X11" ou "Xorg".
 
 **Como removo um modelo que não uso mais?**
 Em **Ajustes**, abra a tela de modelos e clique em **Remover**.

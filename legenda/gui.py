@@ -538,7 +538,7 @@ class MainWindow(QWidget):
         try:
             for name, desc in describe_monitors():
                 self.source.addItem(desc, name)
-        except OSError:
+        except (OSError, RuntimeError):  # no pactl (Linux) / audio service error (Windows)
             pass
         i = self.source.findData(cur)
         self.source.setCurrentIndex(i if i >= 0 else 0)
@@ -705,7 +705,12 @@ class MainWindow(QWidget):
             self.server.close()
         appimage = os.environ.get("APPIMAGE")
         flags = ["-I"] if sys.flags.isolated else []
-        cmd = [appimage] if appimage else [sys.executable, *flags, "-m", "legenda"]
+        if appimage:
+            cmd = [appimage]
+        elif getattr(sys, "frozen", False):  # the Windows .exe
+            cmd = [sys.executable]
+        else:
+            cmd = [sys.executable, *flags, "-m", "legenda"]
         env = {k: v for k, v in os.environ.items()
                if k not in ("LEGENDA_REEXEC", "LEGENDA_AUTOSTART")}
         if autostart:
@@ -739,6 +744,7 @@ class MainWindow(QWidget):
                 return
             self.history.appendPlainText(
                 f"— Lendo legendas em {langs.SOURCES[src]} → {langs.TARGETS[tgt]} —")
+            self.overlay.set_capture_hidden(True)  # Windows: lets it read under the overlay
             self.ocr.start(self.cfg["ocr_area"], src, tgt, self.cfg["device"],
                            int(self.overlay.winId()), self.cfg["ocr_cover"])
         else:

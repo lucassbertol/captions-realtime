@@ -11,12 +11,14 @@ Free, offline, no account needed.
 <a href="README.en.md"><img src="https://img.shields.io/badge/English-selected-3b82f6?style=for-the-badge" alt="English"></a>
 
 <a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/github/v/release/lucassbertol/captions-realtime?label=version&color=3b82f6" alt="Version"></a>
+<img src="https://img.shields.io/badge/Windows-10_%7C_11-0078d4" alt="Windows 10 and 11">
 <img src="https://img.shields.io/badge/Linux-x86__64-30a46c" alt="Linux x86_64">
 <img src="https://img.shields.io/badge/100%25-offline-5b5bd6" alt="100% offline">
 <img src="https://img.shields.io/badge/no_account-no_token-8a8f98" alt="No account, no token">
 
 <br>
-<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Download_the_AppImage-3b82f6?style=for-the-badge&logo=linux&logoColor=white" alt="Download the AppImage"></a>
+<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-0078d4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows"></a>
+<a href="https://github.com/lucassbertol/captions-realtime/releases/latest"><img src="https://img.shields.io/badge/Download_the_AppImage_(Linux)-3b82f6?style=for-the-badge&logo=linux&logoColor=white" alt="Download the AppImage for Linux"></a>
 
 </div>
 
@@ -48,7 +50,7 @@ There are two modes:
 
 - **One button.** Pick a mode and press **Instalar e iniciar** (install and start). The app
   shows what it will download, downloads it with a progress bar, and starts.
-- **Downloads only what you use.** The AppImage ships no models, and each language is a
+- **Downloads only what you use.** The app ships no models, and each language is a
   separate download.
 - **TV-style subtitles.** Lines don't keep changing, the previous line is shown above, and
   there is a word limit on screen. **Ctrl+Alt+H** hides and shows the subtitle.
@@ -65,6 +67,22 @@ There are two modes:
 </div>
 
 ## Installation
+
+### Windows
+
+1. Download **`LegendaAoVivo-<version>-Windows-x64-Setup.exe`** from the
+   [Releases](https://github.com/lucassbertol/captions-realtime/releases/latest) page.
+2. Double-click it. It does not ask for an administrator password: it installs for your
+   user only and adds a Start menu shortcut.
+3. If **"Windows protected your PC"** shows up, click **More info → Run anyway**. The warning
+   appears because the installer has no paid signature.
+
+The installer is ~72 MB and bundles Python and every library (no models). To uninstall,
+use **Settings → Apps**; it asks whether to delete the models too.
+
+**Requirements:** Windows 10 (version 2004 or newer) or Windows 11, 64-bit.
+
+### Linux
 
 1. Download **`LegendaAoVivo-x86_64.AppImage`** from the
    [Releases](https://github.com/lucassbertol/captions-realtime/releases/latest) page.
@@ -156,6 +174,9 @@ Time for each subtitle update, measured on a GTX 1650 Super:
 ./LegendaAoVivo-x86_64.AppImage --list-sources            # lists sound outputs
 ```
 
+On Windows the same options work with `LegendaAoVivo.exe`, found in
+`%LOCALAPPDATA%\Programs\Legenda ao vivo\`.
+
 ## Free forever, no account, no token
 
 Everything is open source and runs on your PC. Nothing uses a paid API, a key, or a login.
@@ -167,21 +188,21 @@ Everything is open source and runs on your PC. Nothing uses a paid API, a key, o
 | Subtitle reading | [RapidOCR](https://github.com/RapidAI/RapidOCR) + PaddleOCR models, OpenCV | Apache-2.0 |
 | Translation | [Opus-MT](https://github.com/Helsinki-NLP/Opus-MT) via [CTranslate2](https://github.com/OpenNMT/CTranslate2) | CC-BY 4.0 / MIT |
 | GPU acceleration (optional) | NVIDIA cuBLAS and cuDNN, downloaded from PyPI | NVIDIA license (free) |
-| Interface and hotkey | PyQt5, python-xlib | GPL / LGPL |
-| Audio capture | parec (PipeWire / PulseAudio) | LGPL |
+| Interface and hotkey | PyQt5, python-xlib (Linux) | GPL / LGPL |
+| Audio capture | parec (PipeWire / PulseAudio) on Linux, [SoundCard](https://github.com/bastibe/SoundCard) (WASAPI) on Windows | LGPL / BSD-3 |
 
 Models come from public servers (Hugging Face, University of Helsinki, ModelScope, PyPI)
 with no login. Once they are downloaded, the app **does not use the internet**; it was
-tested with the network fully blocked. Keep a copy of `~/.local/share/legenda-ao-vivo/` and
-it keeps working even if those sites go offline.
+tested with the network fully blocked. Keep a copy of the models folder (see below) and it
+keeps working even if those sites go offline.
 
 ## Where files live
 
-| What | Where |
-|---|---|
-| Settings | `~/.config/legenda-ao-vivo/config.json` |
-| Models and GPU acceleration | `~/.local/share/legenda-ao-vivo/` |
-| Message log | `~/.cache/legenda-ao-vivo/legenda.log` |
+| What | Linux | Windows |
+|---|---|---|
+| Settings | `~/.config/legenda-ao-vivo/config.json` | `%APPDATA%\legenda-ao-vivo\config.json` |
+| Models and GPU acceleration | `~/.local/share/legenda-ao-vivo/` | `%LOCALAPPDATA%\legenda-ao-vivo\` |
+| Message log | `~/.cache/legenda-ao-vivo/legenda.log` | `%LOCALAPPDATA%\legenda-ao-vivo\cache\legenda.log` |
 
 ## FAQ
 
@@ -194,7 +215,7 @@ This happens when the system doesn't allow reading the window underneath. The ap
 you when this happens and keeps working, with the translation just above the original.
 
 **Does it work on Wayland?**
-Not yet: the app needs an X11 session. On the login screen, choose the "X11" or "Xorg"
+On Linux, not yet: the app needs an X11 session. On the login screen, choose the "X11" or "Xorg"
 session.
 
 **How do I remove a model I no longer use?**

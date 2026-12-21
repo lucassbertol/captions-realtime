@@ -1,7 +1,7 @@
 """Model catalog, storage and downloads.
 
 Everything is downloaded once, for free, from public servers (no account,
-key or token) into ~/.local/share/legenda-ao-vivo and then used offline:
+key or token) into the data folder (see paths.py) and then used offline:
 
 - speech models: faster-whisper conversions on Hugging Face (MIT license)
 - translator: the original Helsinki-NLP Opus-MT en->pt model (CC-BY 4.0),
@@ -24,7 +24,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
-DATA_DIR = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "legenda-ao-vivo"
+from .paths import WINDOWS, data_dir
+
+DATA_DIR = data_dir()
 MODELS_DIR = DATA_DIR / "models"
 CUDA_DIR = DATA_DIR / "cuda"
 
@@ -67,7 +69,7 @@ TRANSLATOR = Item("opus-en-pt", "Tradutor Inglês → Português (BR)",
                   "Opus-MT da Helsinki-NLP · usado no modo áudio e para traduzir para português",
                   863, "translator")
 GPU = Item("cuda", "Aceleração por placa NVIDIA",
-           "cuBLAS + cuDNN · deixa tudo bem mais rápido", 1303, "gpu")
+           "cuBLAS + cuDNN · deixa tudo bem mais rápido", 1245 if WINDOWS else 1303, "gpu")
 
 _OCR = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/"
 OCR = [
@@ -108,7 +110,14 @@ OPUS = [Item(f"opus-{a}-{b}", f"Tradutor {_NAMES[a]} → {_NAMES[b]}",
 
 OPUS_ZIP = ("https://object.pouta.csc.fi/Tatoeba-MT-models/eng-por/"
             "opusTCv20210807+bt_transformer-big_2022-03-13.zip")
-CUDA_WHEELS = [("nvidia-cublas-cu12", "12.9.3.13"), ("nvidia-cudnn-cu12", "9.29.0.40")]
+if WINDOWS:
+    # cuBLAS 12.9.3 has no Windows wheel; cuDNN must match the cudnn64_9.dll
+    # that the CTranslate2 wheel for Windows ships and loads (9.10)
+    CUDA_WHEELS = [("nvidia-cublas-cu12", "12.9.1.4"), ("nvidia-cudnn-cu12", "9.10.2.21")]
+    WHEEL_TAG, LIB_DIR, LIB_EXT = "win_amd64", "/bin/", ".dll"
+else:
+    CUDA_WHEELS = [("nvidia-cublas-cu12", "12.9.3.13"), ("nvidia-cudnn-cu12", "9.29.0.40")]
+    WHEEL_TAG, LIB_DIR, LIB_EXT = "manylinux", "/lib/", ".so"
 HF = "https://huggingface.co"
 UA = {"User-Agent": "legenda-ao-vivo"}
 
@@ -153,6 +162,9 @@ def disk_mb(item: Item) -> int:
 
 
 def has_nvidia_gpu() -> bool:
+    if WINDOWS:  # the NVIDIA driver installs nvcuda.dll in System32
+        system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+        return (system32 / "nvcuda.dll").exists() or shutil.which("nvidia-smi") is not None
     return Path("/proc/driver/nvidia/version").exists() or shutil.which("nvidia-smi") is not None
 
 
@@ -264,8 +276,8 @@ def _install_gpu(item: Item, tmp: Path, progress: Progress, cancel):
     wheels = []
     for name, version in CUDA_WHEELS:
         info = _get_json(f"https://pypi.org/pypi/{name}/{version}/json")
-        url = next(u for u in info["urls"] if "manylinux" in u["filename"]
-                   and "x86_64" in u["filename"])
+        url = next(u for u in info["urls"] if WHEEL_TAG in u["filename"]
+                   and ("x86_64" in u["filename"] or WINDOWS))
         wheels.append((url["url"], url["size"], url["filename"]))
     total, done = sum(w[1] for w in wheels), 0
     for url, _, fname in wheels:
@@ -276,8 +288,9 @@ def _install_gpu(item: Item, tmp: Path, progress: Progress, cancel):
         libdir.mkdir(exist_ok=True)
         with zipfile.ZipFile(whl) as zf:
             for name in zf.namelist():
-                # keep only the shared libraries: nvidia/<pkg>/lib/lib*.so*
-                if "/lib/" in name and ".so" in name:
+                # keep only the shared libraries: nvidia/<pkg>/lib/lib*.so* (Linux)
+                # or nvidia/<pkg>/bin/*.dll (Windows)
+                if LIB_DIR in name and LIB_EXT in name:
                     with zf.open(name) as s, open(libdir / Path(name).name, "wb") as d:
                         shutil.copyfileobj(s, d)
         whl.unlink()

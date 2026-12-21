@@ -38,6 +38,8 @@ def cli(argv):
     from .overlay import Overlay
 
     app = QApplication(sys.argv)
+    from .theme import setup_fonts
+    setup_fonts(app)
     ov = Overlay(font_size=args.font_size, show_en=args.show_en, max_words=args.max_words)
     eng = Engine()
     timing = [0, 0]
@@ -67,11 +69,39 @@ def cli(argv):
     eng.wait()
 
 
+def _windows_setup():
+    """The .exe has no console: messages go to the terminal it was started from
+    (if any) or to a log file. Also turns on scaling for 125%/150% screens."""
+    import ctypes
+
+    if sys.stderr is None or sys.stdout is None:
+        if len(sys.argv) > 1 and ctypes.windll.kernel32.AttachConsole(-1):  # parent's console
+            out = open("CONOUT$", "w", encoding="utf-8", buffering=1)
+        else:
+            from .paths import cache_dir
+
+            cache_dir().mkdir(parents=True, exist_ok=True)
+            out = open(cache_dir() / "legenda.log", "w", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = out
+    # our own taskbar icon and group, not Python's
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("legenda-ao-vivo")
+
+    from PyQt5.QtCore import Qt
+    from PyQt5.QtGui import QGuiApplication
+
+    QGuiApplication.setAttribute(Qt.ApplicationAttribute.AA_EnableHighDpiScaling)
+    QGuiApplication.setAttribute(Qt.ApplicationAttribute.AA_UseHighDpiPixmaps)
+    QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
+        Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+
+
 def main():
     from .gpu import ensure_library_path
     from .models import migrate_legacy
     from pathlib import Path
 
+    if sys.platform == "win32":
+        _windows_setup()
     ensure_library_path()
     migrate_legacy(Path(__file__).resolve().parent.parent / "models")
     if len(sys.argv) > 1:

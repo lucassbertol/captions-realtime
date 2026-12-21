@@ -2,14 +2,18 @@
 
 They come either from pip packages in the Python environment (development
 install) or from the optional GPU pack the app downloads (models.GPU).
-The dynamic loader reads LD_LIBRARY_PATH only at process start, so the app
-re-executes itself once with it set (see ensure_library_path).
+Linux: the dynamic loader reads LD_LIBRARY_PATH only at process start, so the
+app re-executes itself once with it set (see ensure_library_path).
+Windows: DLLs are looked up in PATH when they are loaded, so setting it in
+this process before CTranslate2 is imported is enough.
 """
 import os
 import sys
 from pathlib import Path
 
-NEEDED = ("libcublas.so.12", "libcudnn.so.9")
+WINDOWS = sys.platform == "win32"
+NEEDED = ("cublas64_12.dll", "cudnn_ops64_9.dll") if WINDOWS \
+    else ("libcublas.so.12", "libcudnn.so.9")
 
 
 def lib_dirs() -> list[str]:
@@ -19,7 +23,7 @@ def lib_dirs() -> list[str]:
 
         for base in nvidia.__path__:
             for sub in ("cublas", "cudnn"):
-                d = Path(base) / sub / "lib"
+                d = Path(base) / sub / ("bin" if WINDOWS else "lib")
                 if d.is_dir():
                     dirs.append(str(d))
     except ImportError:
@@ -38,8 +42,14 @@ def libs_available() -> bool:
 
 
 def ensure_library_path() -> None:
-    """Re-exec this process once with the GPU libraries on LD_LIBRARY_PATH."""
+    """Make the GPU libraries loadable (Linux: re-exec once with LD_LIBRARY_PATH)."""
     dirs = lib_dirs()
+    if WINDOWS:
+        current = os.environ.get("PATH", "").split(os.pathsep)
+        missing = [d for d in dirs if d not in current]
+        if missing:
+            os.environ["PATH"] = os.pathsep.join(missing + current)
+        return
     current = os.environ.get("LD_LIBRARY_PATH", "").split(":")
     missing = [d for d in dirs if d not in current]
     if not missing or os.environ.get("LEGENDA_REEXEC"):

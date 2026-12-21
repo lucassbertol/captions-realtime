@@ -39,7 +39,8 @@ def test_suggested_is_optional_and_checked():
     d = dialog(suggested=[models.GPU])
     box = d.suggest_boxes[0]
     assert box.isChecked() and "sugerido" in box.text()
-    assert d.chosen() == [A, B, models.GPU] and "2,7 GB" in d.total_lbl.text()
+    total = (A.size_mb + B.size_mb + models.GPU.size_mb) / 1000  # the GPU pack differs per system
+    assert d.chosen() == [A, B, models.GPU] and f"{total:.1f} GB".replace(".", ",") in d.total_lbl.text()
     box.setChecked(False)
     assert d.chosen() == [A, B] and "1,3 GB" in d.total_lbl.text()
 

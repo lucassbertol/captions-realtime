@@ -4,7 +4,12 @@ The translation is drawn *over* the original subtitle, so a plain screen grab
 would read our own text. With a compositor (X Composite) we read the pixels of
 the window below instead (the player), which never contain our overlay.
 Without it we fall back to a plain grab, and the overlay goes above the strip.
+
+On Windows the overlay asks to be left out of screen captures
+(SetWindowDisplayAffinity, Windows 10 2004+), so a plain grab of the screen
+already shows the player under it. On older Windows it falls back the same way.
 """
+import sys
 import time
 from typing import Callable, Optional
 
@@ -83,7 +88,9 @@ def _default_find(display, area, exclude: int):
     return None
 
 
-class AreaGrabber:
+class XAreaGrabber:
+    """Linux/X11: read the window under the area through X Composite."""
+
     REFIND_S = 0.5  # a player opened over the area is picked up quickly
 
     def __init__(self, area: tuple[int, int, int, int], exclude: int, root=None,
@@ -138,3 +145,59 @@ class AreaGrabber:
         if self._display is not None:
             self._display.close()
             self._display = None
+
+
+class WinAreaGrabber:
+    """Windows: copy the strip from the screen with GDI. `covered` says whether our
+    overlay is left out of the copy (it set WDA_EXCLUDEFROMCAPTURE on itself)."""
+
+    WDA_EXCLUDEFROMCAPTURE = 0x11
+
+    def __init__(self, area: tuple[int, int, int, int], exclude: int):
+        import ctypes
+        from ctypes import wintypes as W
+
+        self.area = area
+        u = self._user = ctypes.WinDLL("user32")
+        g = self._gdi = ctypes.WinDLL("gdi32")
+        H = W.HANDLE
+        u.GetWindowDisplayAffinity.argtypes = [W.HWND, ctypes.POINTER(W.DWORD)]
+        u.GetDC.restype, u.GetDC.argtypes = H, [W.HWND]
+        u.ReleaseDC.argtypes = [W.HWND, H]
+        g.CreateCompatibleDC.restype, g.CreateCompatibleDC.argtypes = H, [H]
+        g.CreateCompatibleBitmap.restype = H
+        g.CreateCompatibleBitmap.argtypes = [H, ctypes.c_int, ctypes.c_int]
+        g.SelectObject.restype, g.SelectObject.argtypes = H, [H, H]
+        g.DeleteObject.argtypes = g.DeleteDC.argtypes = [H]
+        g.BitBlt.argtypes = [H] + [ctypes.c_int] * 4 + [H] + [ctypes.c_int] * 2 + [W.DWORD]
+        g.GetDIBits.argtypes = [H, H, W.UINT, W.UINT, ctypes.c_void_p, ctypes.c_void_p, W.UINT]
+
+        aff = W.DWORD(0)
+        self.covered = bool(exclude and u.GetWindowDisplayAffinity(exclude, ctypes.byref(aff))
+                            and aff.value == self.WDA_EXCLUDEFROMCAPTURE)
+        _, _, w, h = area
+        self._screen = u.GetDC(None)
+        self._mem = g.CreateCompatibleDC(self._screen)
+        self._bmp = g.CreateCompatibleBitmap(self._screen, w, h)
+        self._old = g.SelectObject(self._mem, self._bmp)
+        # BITMAPINFO: 32-bit, top-down (negative height), BI_RGB -> the same BGRA
+        # layout as X; one spare slot for the (unused) color table
+        self._info = (ctypes.c_int32 * 11)(40, w, -h, 1 | (32 << 16), 0, 0, 0, 0, 0, 0, 0)
+        self._buf = (ctypes.c_ubyte * (w * h * 4))()
+
+    def grab(self) -> np.ndarray:
+        x, y, w, h = self.area
+        self._gdi.BitBlt(self._mem, 0, 0, w, h, self._screen, x, y, 0x00CC0020)  # SRCCOPY
+        self._gdi.GetDIBits(self._mem, self._bmp, 0, h, self._buf, self._info, 0)
+        return np.frombuffer(self._buf, np.uint8).reshape(h, w, 4).copy()
+
+    def close(self):
+        if self._screen:
+            self._gdi.SelectObject(self._mem, self._old)
+            self._gdi.DeleteObject(self._bmp)
+            self._gdi.DeleteDC(self._mem)
+            self._user.ReleaseDC(None, self._screen)
+            self._screen = None
+
+
+AreaGrabber = WinAreaGrabber if sys.platform == "win32" else XAreaGrabber

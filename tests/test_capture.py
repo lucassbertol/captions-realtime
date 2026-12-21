@@ -1,6 +1,6 @@
 import numpy as np
 
-from legenda.capture import AreaGrabber, Stabilizer, changed
+from legenda.capture import Stabilizer, XAreaGrabber, changed
 
 
 def frame(v, w=200, h=40):
@@ -66,7 +66,7 @@ class _Root:
 
 def grabber(find):
     root = _Root()
-    return AreaGrabber((100, 500, 300, 50), exclude=1, root=root, find_window=find), root
+    return XAreaGrabber((100, 500, 300, 50), exclude=1, root=root, find_window=find), root
 
 
 def test_grabber_composite_when_available():
@@ -99,7 +99,7 @@ def test_grabber_looks_again_when_pixmap_fails():
 
 def test_grabber_refinds_window_often():
     # a player opened over the area should be picked up within half a second
-    assert AreaGrabber.REFIND_S <= 0.5
+    assert XAreaGrabber.REFIND_S <= 0.5
 
 
 def _moving(seed, text=True, w=1280, h=110):

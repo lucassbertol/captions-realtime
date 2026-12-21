@@ -1,5 +1,7 @@
 """Dark theme: palette + stylesheet. Sizes in pt follow the system scale."""
-from PyQt5.QtGui import QColor, QPalette
+import sys
+
+from PyQt5.QtGui import QColor, QFont, QPalette
 
 BG = "#16171b"        # window
 CARD = "#1f2127"      # cards
@@ -71,14 +73,11 @@ QToolTip {{ background: {FIELD}; color: {TEXT}; border: 1px solid {BORDER}; padd
 
 def _icon_dir() -> str:
     """Small SVG files the stylesheet points to (check mark, combo arrow)."""
-    import os
-    from pathlib import Path
-
     from . import icons
+    from .paths import cache_dir
 
     # private folder in the user's own cache (never a shared temp dir)
-    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    d = cache / "legenda-ao-vivo" / "icons"
+    d = cache_dir() / "icons"
     d.mkdir(parents=True, exist_ok=True, mode=0o700)
     d.chmod(0o700)
     for name, color in (("check", "#ffffff"), ("chevron-down", MUTED), ("chevron-up", MUTED)):
@@ -87,7 +86,15 @@ def _icon_dir() -> str:
     return d.as_posix()
 
 
+def setup_fonts(app):
+    """The code asks for the generic "Sans"; on Windows that means Segoe UI."""
+    if sys.platform == "win32":
+        QFont.insertSubstitution("Sans", "Segoe UI")
+        app.setFont(QFont("Segoe UI"))
+
+
 def apply(app):
+    setup_fonts(app)
     app.setStyle("Fusion")
     pal = QPalette()
     for role, c in [(QPalette.Window, BG), (QPalette.Base, FIELD), (QPalette.AlternateBase, CARD),

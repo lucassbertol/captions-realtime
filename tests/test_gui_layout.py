@@ -43,10 +43,14 @@ def _visible(w, widget):
 
 
 def test_compact_height(win):
+    import sys
+    # Windows: the offscreen platform measures Segoe UI with FreeType, ~6% taller than
+    # Windows draws it (screen mode: 590 px here, 554 px in the real window)
+    limit = 600 if sys.platform == "win32" else 560
     for screen in (False, True):
         win.mode_screen.setChecked(screen)
         win.mode_audio.setChecked(not screen)
-        assert win.page.sizeHint().height() <= 560, screen
+        assert win.page.sizeHint().height() <= limit, screen
 
 
 def test_history_collapsed_by_default(win):
@@ -168,10 +172,15 @@ def test_models_hint_names_the_real_button(win, monkeypatch):
 
 def test_icon_files_are_private(tmp_path, monkeypatch):
     import os
+    import sys
+    from pathlib import Path
     from legenda import theme
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))  # Windows
     d = theme._icon_dir()
-    assert d.startswith(str(tmp_path)) and os.stat(d).st_mode & 0o077 == 0
+    assert Path(d).is_relative_to(tmp_path)
+    if sys.platform != "win32":  # Windows keeps user folders private by its own permissions
+        assert os.stat(d).st_mode & 0o077 == 0
 
 
 def _fake_installed(it):
