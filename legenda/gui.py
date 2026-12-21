@@ -440,6 +440,7 @@ class MainWindow(QWidget):
             was_docked = self.main_scroll.isVisibleTo(self)
             self.settings.hide()
             self.main_scroll.show()
+            self.layout().activate()  # drop the panel from the minimum width before shrinking
             if was_docked and self.isVisible():
                 g = self.geometry()
                 self.resize(max(self.MAIN_W, g.width() - self.PANEL_W), g.height())

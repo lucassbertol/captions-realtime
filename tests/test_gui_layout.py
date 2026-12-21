@@ -271,3 +271,35 @@ def test_toggle_ignored_while_installing(win, monkeypatch):
     win._installing = True
     win.toggle()
     assert not opened
+
+
+def test_closing_docked_settings_shrinks_window_back(win, monkeypatch):
+    from PyQt5.QtCore import QRect
+
+    monkeypatch.setattr(win, "_avail", lambda: QRect(0, 0, 1920, 1040))
+    win.show()
+    _APP.processEvents()
+    narrow = win.width()
+    win.toggle_settings()
+    _APP.processEvents()
+    assert win.width() >= narrow + win.PANEL_W - 2
+    win.toggle_settings()
+    _APP.processEvents()
+    assert win.width() == narrow
+
+
+def test_model_buttons_fit_the_dialog():
+    from PyQt5.QtWidgets import QScrollArea
+
+    from legenda.model_dialog import ModelDialog
+
+    d = ModelDialog()
+    d.show()
+    _APP.processEvents()
+    sc = d.findChild(QScrollArea)
+    assert sc.widget().width() <= sc.viewport().width()
+    for r in d.rows.values():
+        b = r["btn"]
+        right = b.mapTo(sc.viewport(), b.rect().topRight()).x()
+        assert right <= sc.viewport().width(), r["item"].key
+    d.close()

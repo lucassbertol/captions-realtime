@@ -87,6 +87,7 @@ class ModelDialog(QDialog):
     def _row(self, it: models.Item) -> QGridLayout:
         g = QGridLayout()
         title = QLabel(f"<b>{it.title}</b>  <span style='color:#9aa0a6'>{it.note}</span>")
+        title.setWordWrap(True)  # long notes wrap instead of pushing the button out of sight
         size = QLabel(fmt_mb(it.size_mb))
         size.setStyleSheet("color:#9aa0a6")
         status = QLabel()
