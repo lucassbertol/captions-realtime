@@ -100,6 +100,13 @@ models).
 on X11) and `pactl`/`parec`, which most distributions already include. If they are
 missing: `sudo apt install pulseaudio-utils`.
 
+### Updating
+
+Use **Ajustes → Sobre → Procurar atualizações** (or the tray icon menu). If there is a
+new version, the app shows what changed and installs it in one click: on Windows the
+installer replaces the files and reopens the app; on Linux the AppImage is swapped in place
+and the app restarts. Settings and models are kept.
+
 ## Usage
 
 ### Audio mode

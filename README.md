@@ -95,6 +95,13 @@ Não precisa instalar mais nada: o AppImage já traz o Python e todas as bibliot
 e `pactl`/`parec`, que já vêm na maioria das distros. Se faltarem:
 `sudo apt install pulseaudio-utils`.
 
+### Atualizar
+
+Em **Ajustes → Sobre → Procurar atualizações** (ou no menu do ícone da bandeja). Se
+tiver versão nova, o app mostra o que mudou e, com um clique, baixa e instala: no Windows o
+instalador troca os arquivos e reabre o app; no Linux o AppImage é trocado no lugar e o app
+reinicia. Ajustes e modelos continuam.
+
 ## Como usar
 
 ### Modo áudio

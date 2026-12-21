@@ -9,7 +9,7 @@ from PyQt5.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, Q
                              QProgressBar, QPushButton, QRadioButton, QScrollArea, QSlider,
                              QSpinBox, QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget)
 
-from . import config, gpu, icons, langs, models, needs, theme, winsize
+from . import __version__, config, gpu, icons, langs, models, needs, theme, update, winsize
 from .engine import Engine
 from .install_dialog import InstallDialog
 from .ocr_engine import OcrEngine
@@ -387,6 +387,14 @@ class MainWindow(QWidget):
         self.manage_ocr.setToolTip("Baixar ou remover leitores de legenda e tradutores")
         fo.addWidget(self.manage_ocr)
         sp.addWidget(self.g_screen_adv)
+
+        g_about, fu = self._card("Sobre")
+        ver = QLabel(f"Versão {__version__}")
+        ver.setObjectName("muted")
+        self.updates = self._button("Procurar atualizações", "refresh")
+        self.updates.setToolTip("Vê no GitHub se saiu uma versão nova e instala")
+        fu.addWidget(self._row("", ver, self.updates))
+        sp.addWidget(g_about)
         sp.addStretch(1)
 
         self.settings = self._scroll(panel)
@@ -553,6 +561,7 @@ class MainWindow(QWidget):
         m = QMenu()
         self.tray_toggle = m.addAction("Iniciar legendas", self.toggle)
         m.addAction("Mostrar janela", self.show_window)
+        m.addAction("Procurar atualizações", self.check_updates)
         m.addSeparator()
         m.addAction("Sair", self.quit)
         self.tray.setContextMenu(m)
@@ -570,6 +579,7 @@ class MainWindow(QWidget):
         self.seg_screen.clicked.connect(lambda: self.mode_screen.setChecked(True))
         self.refresh.clicked.connect(self._fill_sources)
         self.manage.clicked.connect(lambda: self.open_models())
+        self.updates.clicked.connect(self.check_updates)
         for s in (self.font_size, self.margin, self.bg):
             s.valueChanged.connect(self._style_changed)
         self.show_en.toggled.connect(self._style_changed)
@@ -686,6 +696,26 @@ class MainWindow(QWidget):
         dlg.exec()
         self._fill_models()
         self._save()
+
+    def check_updates(self):
+        from .update_dialog import UpdateDialog
+
+        self.show_window()
+        dlg = UpdateDialog(self)
+        dlg.ready.connect(self._install_update)
+        dlg.exec()
+
+    def _install_update(self, path):
+        self.stop_all(wait=True)
+        try:
+            update.apply(path)
+        except OSError as e:
+            QMessageBox.warning(self, "A atualização falhou", str(e))
+            return
+        if update.kind() == "appimage":
+            self.restart()          # the AppImage file is already the new version
+        else:
+            self.quit()             # the installer replaces the files and reopens the app
 
     def _offer_restart(self):
         if QMessageBox.question(
@@ -904,6 +934,7 @@ def main():
     server.listen(INSTANCE)
     server.newConnection.connect(lambda: (server.nextPendingConnection(), w.show_window()))
     w.server = server
+    update.cleanup()  # Setup.exe left by the last update
     import os
     if os.environ.pop("LEGENDA_AUTOSTART", None):  # restarted after installing the GPU pack
         QTimer.singleShot(600, w.toggle)
