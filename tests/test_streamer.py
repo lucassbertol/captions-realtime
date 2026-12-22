@@ -183,3 +183,12 @@ def test_segments_joined_without_space_when_unspaced():
     s = Streamer(asr, spaced=False)
     ev = feed_in_chunks(s, speech(1.0))
     assert all(" " not in t for _, t in ev) and ev
+
+
+def test_multilingual_hallucinations_dropped_on_quiet_audio():
+    for phrase in ("ご視聴ありがとうございました", "Subtítulos realizados por la comunidad de Amara.org",
+                   "Продолжение следует...", "시청해주셔서 감사합니다", "Untertitel im Auftrag des ZDF"):
+        asr = FakeASR(lambda d, p=phrase: [(0, d, p)])
+        s = Streamer(asr, rms_thresh=0.008)
+        ev = feed_in_chunks(s, np.concatenate([speech(1.0, amp=0.012), silence(0.7)]))
+        assert all(t != phrase for _, t in ev), phrase

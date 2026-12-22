@@ -23,6 +23,15 @@ HALLUCINATIONS = {
     "thank you", "thank you.", "thanks for watching", "thanks for watching!",
     "you", "bye", "bye.", ".", "...", "so", "okay.", "oh", "uh", "um",
     "subtitles by the amara.org community", "please subscribe",
+    # multilingual models: stock phrases from subtitled videos in each language
+    "ご視聴ありがとうございました", "ご視聴ありがとうございました。", "ありがとうございました。",
+    "字幕由amara.org社区提供", "请不吝点赞 订阅 转发 打赏支持明镜与点点栏目",
+    "시청해주셔서 감사합니다.", "시청해주셔서 감사합니다",
+    "продолжение следует...", "редактор субтитров а.семкин корректор а.егорова",
+    "untertitel im auftrag des zdf, 2017", "untertitel im auftrag des zdf", "untertitel der amara.org-community",
+    "subtítulos realizados por la comunidad de amara.org", "gracias por ver el video.",
+    "sous-titres réalisés para la communauté d'amara.org", "sous-titrage st' 501",
+    "sottotitoli creati dalla comunità amara.org", "grazie per la visione",
 }
 
 
