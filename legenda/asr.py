@@ -3,7 +3,7 @@ import sys
 
 import numpy as np
 
-from .streamer import Seg
+from .streamer import SENTENCE_END, Seg
 
 
 def local_model(name: str) -> str:
@@ -13,13 +13,11 @@ def local_model(name: str) -> str:
 
 
 class WhisperASR:
-    def __init__(self, model: str = "small.en", device: str = "auto"):
+    def __init__(self, model: str = "small.en", device: str = "auto", lang: str = "en"):
         from faster_whisper import WhisperModel
 
-        name = model
-        model = local_model(name)
-
-        self.lang = None if name.endswith(".en") else "en"
+        model = local_model(model)
+        self.lang = lang  # spoken language: Whisper does not guess it
         if device in ("auto", "cuda"):
             try:
                 self.m = WhisperModel(model, device="cuda", compute_type="int8_float16")
@@ -38,7 +36,7 @@ class WhisperASR:
 
     def __call__(self, audio: np.ndarray, prompt: str = "") -> list[Seg]:
         segs, _ = self.m.transcribe(
-            audio, language=self.lang or "en", beam_size=1, best_of=1,
+            audio, language=self.lang, beam_size=1, best_of=1,
             initial_prompt=prompt or None,
             temperature=0.0, condition_on_previous_text=False,
             without_timestamps=False, vad_filter=False,
@@ -57,7 +55,7 @@ def sentence_segments(words: list[Seg]) -> list[Seg]:
     out, cur = [], []
     for w in words:
         cur.append(w)
-        if w[2].strip().endswith((".", "!", "?")):
+        if w[2].strip().endswith(SENTENCE_END):
             out.append((cur[0][0], cur[-1][1], "".join(x[2] for x in cur).strip()))
             cur = []
     if cur:

@@ -6,13 +6,16 @@ Pure (no audio/GPU) so it can be tested with a fake transcriber.
   a row is "locked": emitted as final and cut from the buffer, so it never
   changes on screen again and later passes get shorter (faster).
 - stable=True shows only the words two consecutive passes agree on: less
-  flicker, about half a second more delay.
+  flicker, about half a second more delay. With spaced=False (Japanese,
+  Chinese) it compares characters, and segments are joined without spaces.
 """
 from typing import Callable, Optional
 
 import numpy as np
 
 Seg = tuple[float, float, str]
+# marks that end a sentence, Western and CJK (Japanese/Chinese full-width)
+SENTENCE_END = (".", "!", "?", "。", "！", "？")
 TranscribeFn = Callable[[np.ndarray], list[Seg]]
 
 # Whisper tends to "hear" these on near-silence / music
@@ -23,12 +26,12 @@ HALLUCINATIONS = {
 }
 
 
-def _join(segs: list[Seg]) -> str:
-    return " ".join(t.strip() for _, _, t in segs if t.strip()).strip()
+def _join(segs: list[Seg], sep: str = " ") -> str:
+    return sep.join(t.strip() for _, _, t in segs if t.strip()).strip()
 
 
 def _ends_sentence(seg: Seg) -> bool:
-    return seg[2].strip().endswith((".", "!", "?"))
+    return seg[2].strip().endswith(SENTENCE_END)
 
 
 def _common_prefix(a: list[str], b: list[str]) -> list[str]:
@@ -45,11 +48,13 @@ class Streamer:
                  step: float = 0.5, silence: float = 0.5, max_buf: float = 6.0,
                  rms_thresh: float = 0.008, preroll: float = 0.3,
                  is_speech: Optional[Callable[[np.ndarray], bool]] = None,
-                 stable: bool = False):
+                 stable: bool = False, spaced: bool = True):
         self.transcribe = transcribe
         self.is_speech = is_speech or (
             lambda c: float(np.sqrt(np.mean(c ** 2))) >= self.rms_thresh)
         self.stable = stable
+        self.spaced = spaced  # False: language without spaces (ja, zh)
+        self.sep = " " if spaced else ""
         self.rate = rate
         self.step_n = int(step * rate)
         self.silence_n = int(silence * rate)
@@ -98,7 +103,7 @@ class Streamer:
 
         # end of utterance -> final
         if self.silent_n >= self.silence_n:
-            text = self._clean(_join(self._run()))
+            text = self._clean(_join(self._run(), self.sep))
             if text:
                 events.append(("final", text))
             self._reset(keep=np.zeros(0, dtype=np.float32))
@@ -123,29 +128,29 @@ class Streamer:
                         break
                 done, rest = segs[:n], segs[n:]
                 cut = int(rest[0][0] * self.rate)
-                text = self._clean(_join(done))
+                text = self._clean(_join(done, self.sep))
                 self.buf = self.buf[cut:]
                 self.prev_segs = []
                 self.prev_words = []
                 self.last_partial = ""
                 if text:
                     events.append(("final", text))
-                tail = self._clean(_join(rest))
+                tail = self._clean(_join(rest, self.sep))
                 if tail:
                     self.last_partial = tail
                     events.append(("partial", tail))
             else:
-                text = self._clean(_join(segs))
+                text = self._clean(_join(segs, self.sep))
                 if text:
                     events.append(("final", text))
                 self._reset(keep=np.zeros(0, dtype=np.float32))
                 self.speech = loud
             return events
 
-        text = self._clean(_join(segs))
+        text = self._clean(_join(segs, self.sep))
         if self.stable:
-            words = text.split()
-            text = " ".join(_common_prefix(self.prev_words, words))
+            words = text.split() if self.spaced else list(text)
+            text = self.sep.join(_common_prefix(self.prev_words, words))
             self.prev_words = words
         if text and text != self.last_partial:
             self.last_partial = text
@@ -162,7 +167,7 @@ class Streamer:
             self.prev_segs = segs
             return segs
         cut_t = (segs[n - 1][1] + segs[n][0]) / 2  # between the two sentences
-        text = self._clean(_join(segs[:n]))
+        text = self._clean(_join(segs[:n], self.sep))
         if text:
             events.append(("final", text))
         self.buf = self.buf[int(cut_t * self.rate):]

@@ -164,3 +164,22 @@ def test_custom_speech_detector_is_used():
     s = Streamer(asr, is_speech=lambda chunk: False)  # e.g. VAD says it's music
     assert feed_in_chunks(s, speech(2)) == []
     assert asr.calls == 0
+
+
+def test_stable_by_character_without_spaces():
+    texts = iter(["今日は晴れ", "今日は雨"])
+
+    def asr(audio):
+        return [(0, len(audio) / RATE, next(texts, "今日は雨"))]
+
+    s = Streamer(asr, stable=True, spaced=False)
+    ev = feed_in_chunks(s, speech(1.5))
+    # first pass shows nothing (no previous pass to agree with), as in English
+    assert [t for k, t in ev if k == "partial"] == ["今日は", "今日は雨"]
+
+
+def test_segments_joined_without_space_when_unspaced():
+    asr = FakeASR(lambda d: [(0, d / 2, "今日は晴れ。"), (d / 2, d, "明日も")])
+    s = Streamer(asr, spaced=False)
+    ev = feed_in_chunks(s, speech(1.0))
+    assert all(" " not in t for _, t in ev) and ev
