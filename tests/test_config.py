@@ -68,3 +68,20 @@ def test_config_window_default_and_validation(tmp_path):
     assert load(p)["window"] == []
     p.write_text('{"window": [-1900, 20, 460, 600]}')    # negative x is a valid X position
     assert load(p)["window"] == [-1900, 20, 460, 600]
+
+
+def test_old_config_keeps_english(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({"model": "base.en"}))
+    c = load(p)
+    assert (c["audio_src"], c["audio_tgt"], c["model"], c["model_multi"]) == \
+        ("en", "pt", "base.en", "small")
+
+
+def test_audio_languages_validated(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({"audio_src": "xx", "audio_tgt": "ko"}))
+    c = load(p)
+    assert (c["audio_src"], c["audio_tgt"]) == ("en", "pt")   # ko is not a target
+    p.write_text(json.dumps({"audio_src": "ja", "audio_tgt": "es"}))
+    assert (load(p)["audio_src"], load(p)["audio_tgt"]) == ("ja", "es")

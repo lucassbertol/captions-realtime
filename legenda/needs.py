@@ -6,14 +6,21 @@ def fmt_mb(mb: int) -> str:
     return f"{mb / 1000:.1f} GB".replace(".", ",") if mb >= 1000 else f"{mb} MB"
 
 
+def audio_model(cfg: dict) -> str:
+    """Speech model of the audio mode for the chosen spoken language: the English
+    and the other-languages choices are kept apart; an unfit one gives the default."""
+    src = cfg["audio_src"]
+    key = cfg["model"] if src == "en" else cfg["model_multi"]
+    if key in {it.key for it in langs.speech_models(src)}:
+        return key
+    return "small.en" if src == "en" else "small"
+
+
 def needed(cfg: dict) -> list:
     if cfg["mode"] == "screen":
         return langs.missing_for(cfg["ocr_src"], cfg["ocr_tgt"])
-    items = [models.TRANSLATOR]
-    try:
-        items.append(models.speech_item(cfg["model"]))
-    except KeyError:
-        items.append(models.speech_item("small.en"))
+    items = langs.route(cfg["audio_src"], cfg["audio_tgt"])
+    items.append(models.speech_item(audio_model(cfg)))
     return [it for it in items if not models.installed(it)]
 
 

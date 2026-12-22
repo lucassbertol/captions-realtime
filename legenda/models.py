@@ -3,7 +3,8 @@
 Everything is downloaded once, for free, from public servers (no account,
 key or token) into the data folder (see paths.py) and then used offline:
 
-- speech models: faster-whisper conversions on Hugging Face (MIT license)
+- speech models: faster-whisper conversions on Hugging Face (MIT license):
+  English-only (.en, distil) and multilingual ones
 - translator: the original Helsinki-NLP Opus-MT en->pt model (CC-BY 4.0),
   converted on this PC with CTranslate2 (numpy only, no torch)
 - GPU pack (optional): NVIDIA cuBLAS + cuDNN runtime wheels from PyPI
@@ -65,6 +66,19 @@ SPEECH = [
     Item("medium.en", "medium.en", "Preciso · lento (~1 s por atualização numa GTX 1650)", 1530, "speech",
          "Systran/faster-whisper-medium.en"),
 ]
+# multilingual: the only ones that understand speech other than English
+SPEECH_MULTI = [
+    Item("tiny", "tiny", "Muito rápido · menos preciso", 78, "speech",
+         "Systran/faster-whisper-tiny"),
+    Item("base", "base", "Rápido · bom para PC sem placa de vídeo", 147, "speech",
+         "Systran/faster-whisper-base"),
+    Item("small", "small", "Equilibrado · recomendado", 486, "speech",
+         "Systran/faster-whisper-small"),
+    Item("medium", "medium", "Preciso · lento", 1530, "speech",
+         "Systran/faster-whisper-medium"),
+    Item("large-v3-turbo", "large-v3-turbo", "Mais preciso · só p/ placas fortes (RTX 3060+)", 1621,
+         "speech", "deepdml/faster-whisper-large-v3-turbo-ct2"),
+]
 TRANSLATOR = Item("opus-en-pt", "Tradutor Inglês → Português (BR)",
                   "Opus-MT da Helsinki-NLP · usado no modo áudio e para traduzir para português",
                   863, "translator")
@@ -123,7 +137,7 @@ UA = {"User-Agent": "legenda-ao-vivo"}
 
 
 def speech_item(key: str) -> Item:
-    for it in SPEECH:
+    for it in SPEECH + SPEECH_MULTI:
         if it.key == key:
             return it
     raise KeyError(key)

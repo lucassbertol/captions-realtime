@@ -21,6 +21,9 @@ DEFAULTS = {
     "stable": False,       # só palavras confirmadas (+0,5 s)
     # modo "ler legenda da tela"
     "mode": "audio",       # "audio" | "screen"
+    "audio_src": "en",     # língua falada no vídeo (modo áudio)
+    "audio_tgt": "pt",     # língua da tradução (modo áudio)
+    "model_multi": "small",  # modelo de voz para línguas que não são o inglês
     "ocr_src": "en",       # língua da legenda gravada no vídeo
     "ocr_tgt": "pt",       # língua da tradução
     "ocr_area": [],        # [x, y, largura, altura] em pixels reais da tela; [] = não marcada
@@ -34,9 +37,9 @@ def _valid(k: str, v) -> bool:
 
     if k == "mode":
         return v in ("audio", "screen")
-    if k == "ocr_src":
+    if k in ("ocr_src", "audio_src"):
         return v in langs.SOURCES
-    if k == "ocr_tgt":
+    if k in ("ocr_tgt", "audio_tgt"):
         return v in langs.TARGETS
     if k == "window":  # [x, y, w, h] da janela principal
         return v == [] or (len(v) == 4 and all(isinstance(n, int) and not isinstance(n, bool)

@@ -1,10 +1,13 @@
-"""Languages of the screen-subtitle mode and the models each one needs."""
+"""Languages of both modes (screen subtitles and audio) and the models each one needs."""
 from . import models
 
 SOURCES = {"en": "Inglês", "es": "Espanhol", "fr": "Francês", "de": "Alemão",
            "it": "Italiano", "ru": "Russo", "ja": "Japonês", "zh": "Chinês", "ko": "Coreano"}
 TARGETS = {"pt": "Português (BR)", "en": "Inglês", "es": "Espanhol", "fr": "Francês",
            "de": "Alemão", "it": "Italiano", "ru": "Russo"}
+
+# languages written without spaces between words
+NO_SPACES = frozenset({"ja", "zh"})
 
 _EXTRA_READER = {"ko": "korean", "ru": "cyrillic"}
 
@@ -31,6 +34,11 @@ def route(src: str, tgt: str) -> list[models.Item]:
     if tgt != "en":
         steps.append(models.opus_item("en", tgt))
     return steps
+
+
+def speech_models(src: str) -> list[models.Item]:
+    """Speech models that understand `src`: the English-only ones only hear English."""
+    return models.SPEECH if src == "en" else models.SPEECH_MULTI
 
 
 def missing_for(src: str, tgt: str) -> list[models.Item]:

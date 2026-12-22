@@ -45,3 +45,10 @@ def test_ready_checks_only_its_own_side(tmp_path, monkeypatch):
     assert langs.target_ready("pt")          # does not depend on the source
     assert not langs.target_ready("es")      # en -> es missing
     assert langs.target_ready("en")          # nothing needed
+
+
+def test_speech_models_by_language():
+    assert [i.key for i in langs.speech_models("en")] == [i.key for i in models.SPEECH]
+    assert [i.key for i in langs.speech_models("ja")] == \
+        ["tiny", "base", "small", "medium", "large-v3-turbo"]
+    assert langs.NO_SPACES == {"ja", "zh"}

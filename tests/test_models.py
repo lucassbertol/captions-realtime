@@ -99,3 +99,9 @@ def test_install_opus_uses_item_url(store, monkeypatch):
 
 def test_opus_item_en_pt_is_the_existing_translator():
     assert models.opus_item("en", "pt") is models.TRANSLATOR
+
+
+def test_speech_item_finds_multilingual():
+    assert models.speech_item("small").repo == "Systran/faster-whisper-small"
+    assert models.path_of(models.speech_item("small")).name == "whisper-small"
+    assert models.speech_item("large-v3-turbo").repo == "deepdml/faster-whisper-large-v3-turbo-ct2"

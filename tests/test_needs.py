@@ -53,3 +53,21 @@ def test_summary_text():
     s = needs.summary([models.TRANSLATOR, models.speech_item("small.en")])
     assert s == "Falta baixar: Tradutor Inglês → Português (BR), small.en · 1,3 GB"
     assert needs.total_mb([models.TRANSLATOR]) == 863
+
+
+def test_audio_other_language(tmp_path, monkeypatch):
+    monkeypatch.setattr(models, "MODELS_DIR", tmp_path)
+    got = needs.needed(cfg(mode="audio", audio_src="ko", audio_tgt="pt", model="small.en"))
+    assert [i.key for i in got] == ["opus-ko-en", "opus-en-pt", "small"]
+
+
+def test_audio_same_language_needs_no_translator(tmp_path, monkeypatch):
+    monkeypatch.setattr(models, "MODELS_DIR", tmp_path)
+    got = needs.needed(cfg(mode="audio", audio_src="es", audio_tgt="es", model_multi="base"))
+    assert [i.key for i in got] == ["base"]
+
+
+def test_audio_model_falls_back_per_language():
+    assert needs.audio_model(cfg(audio_src="fr", model_multi="small.en")) == "small"
+    assert needs.audio_model(cfg(audio_src="en", model="medium")) == "small.en"
+    assert needs.audio_model(cfg(audio_src="fr", model_multi="medium")) == "medium"
