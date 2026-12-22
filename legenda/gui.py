@@ -187,7 +187,7 @@ class MainWindow(QWidget):
         seg.setSpacing(0)
         self.seg_audio = self._button("Ouvir o áudio", "speaker")
         self.seg_screen = self._button("Ler legenda da tela", "screen")
-        self.seg_audio.setToolTip("Reconhece a fala em inglês do vídeo e traduz.")
+        self.seg_audio.setToolTip("Reconhece a fala do vídeo e traduz.")
         self.seg_screen.setToolTip("Lê a legenda que já vem gravada na imagem do vídeo e traduz.")
         self.seg_group = QButtonGroup(self)
         for b, pos in ((self.seg_audio, "first"), (self.seg_screen, "last")):
@@ -204,7 +204,6 @@ class MainWindow(QWidget):
         self.ocr_tgt = QComboBox()
         fs.addWidget(self._row("Legenda em", self.ocr_src))
         fs.addWidget(self._row("Traduzir para", self.ocr_tgt))
-        self._fill_langs()
         self.pick_area = self._button("Marcar área", "area")
         self.pick_area.setToolTip("Arraste um retângulo em volta de onde a legenda aparece")
         self.area_lbl = QLabel()
@@ -217,6 +216,11 @@ class MainWindow(QWidget):
 
         # audio mode card
         self.g_audio, fa = self._card("Som do computador", "speaker")
+        self.audio_src = QComboBox()
+        self.audio_tgt = QComboBox()
+        fa.addWidget(self._row("Fala em", self.audio_src))
+        fa.addWidget(self._row("Traduzir para", self.audio_tgt))
+        self._fill_langs()
         self.source = QComboBox()
         self.refresh = QToolButton()
         self.refresh.setIcon(icons.icon("refresh", theme.TEXT, 18))
@@ -326,7 +330,7 @@ class MainWindow(QWidget):
                                   "ela é apagada e começa uma nova.")
         r_words = self._row("Máx. na tela", self.max_words)
         fl.addWidget(r_words)
-        self.show_en = QCheckBox("Mostrar o inglês também")
+        self.show_en = QCheckBox("Mostrar o original também")
         self.show_en.setChecked(self.cfg["show_en"])
         fl.addWidget(self.show_en)
         self.two_lines = QCheckBox("Mostrar a frase anterior em cima")
@@ -484,7 +488,9 @@ class MainWindow(QWidget):
 
     def _fill_langs(self):
         for combo, names, key in ((self.ocr_src, langs.SOURCES, "ocr_src"),
-                                  (self.ocr_tgt, langs.TARGETS, "ocr_tgt")):
+                                  (self.ocr_tgt, langs.TARGETS, "ocr_tgt"),
+                                  (self.audio_src, langs.SOURCES, "audio_src"),
+                                  (self.audio_tgt, langs.TARGETS, "audio_tgt")):
             cur = combo.currentData() if combo.count() else self.cfg[key]
             combo.blockSignals(True)
             combo.clear()
@@ -497,10 +503,23 @@ class MainWindow(QWidget):
     def _mark_missing(self):
         """Suffix "(baixar)" on languages whose models are not downloaded yet."""
         for combo, names, ok in ((self.ocr_src, langs.SOURCES, langs.source_ready),
-                                 (self.ocr_tgt, langs.TARGETS, langs.target_ready)):
+                                 (self.ocr_tgt, langs.TARGETS, langs.target_ready),
+                                 (self.audio_src, langs.SOURCES, self._audio_src_ready),
+                                 (self.audio_tgt, langs.TARGETS, langs.target_ready)):
             for i in range(combo.count()):
                 code = combo.itemData(i)
                 combo.setItemText(i, names[code] + ("" if ok(code) else "  (baixar)"))
+
+    def _audio_cfg(self) -> dict:
+        """The saved settings with the spoken language shown in the window."""
+        return dict(self.cfg, audio_src=self.audio_src.currentData() or self.cfg["audio_src"])
+
+    def _audio_src_ready(self, src: str) -> bool:
+        """The speech model that would be used for `src` and the src -> English step
+        are downloaded."""
+        model = models.speech_item(needs.audio_model(dict(self._audio_cfg(), audio_src=src)))
+        return models.installed(model) and all(models.installed(it)
+                                               for it in langs.route(src, "en"))
 
     def screen_mode(self) -> bool:
         return self.mode_screen.isChecked()
@@ -518,7 +537,8 @@ class MainWindow(QWidget):
             self.sub.setText(f"{langs.SOURCES[self.ocr_src.currentData()]} → "
                              f"{langs.TARGETS[self.ocr_tgt.currentData()]} · grátis e offline")
         else:
-            self.sub.setText("Inglês → Português (BR) · grátis e offline")
+            self.sub.setText(f"{langs.SOURCES[self.audio_src.currentData()]} → "
+                             f"{langs.TARGETS[self.audio_tgt.currentData()]} · grátis e offline")
             self.overlay.audio_mode()
         a = self.cfg["ocr_area"]
         self.area_lbl.setText(f"{a[2]} × {a[3]} px" if a else "nenhuma área marcada")
@@ -604,6 +624,9 @@ class MainWindow(QWidget):
         self.mode_audio.toggled.connect(self._mode_changed)
         for c in (self.ocr_src, self.ocr_tgt):
             c.currentIndexChanged.connect(lambda _: (self._mark_missing(), self._mode_changed()))
+        self.audio_src.currentIndexChanged.connect(
+            lambda _: (self._fill_models(), self._mark_missing(), self._mode_changed()))
+        self.audio_tgt.currentIndexChanged.connect(lambda _: self._mode_changed())
         self.cover.toggled.connect(self._save)
         self.pick_area.clicked.connect(self._pick_area)
         self.manage_ocr.clicked.connect(lambda: self.open_models())
@@ -640,8 +663,12 @@ class MainWindow(QWidget):
             self.overlay.show_text(*SAMPLE, hide_after_ms=ms)
 
     def _save(self):
+        src = self.audio_src.currentData()
+        # the English and the other-languages model choices are kept apart
+        self.cfg["model" if src == "en" else "model_multi"] = self.model.currentData()
         self.cfg.update(
-            source=self.source.currentData() or "", model=self.model.currentData(),
+            source=self.source.currentData() or "",
+            audio_src=src, audio_tgt=self.audio_tgt.currentData(),
             device=self.device.currentData(), font_size=self.font_size.value(),
             margin=self.margin.value(), bg_alpha=self.bg.value(),
             show_en=self.show_en.isChecked(), vad_threshold=round(1 - self.sens.value() / 100, 2),
@@ -670,19 +697,17 @@ class MainWindow(QWidget):
         return "  Instalar e iniciar" if getattr(self, "missing", None) else "  Iniciar legendas"
 
     def _fill_models(self):
-        cur = self.model.currentData() or self.cfg["model"]
+        cfg = self._audio_cfg()
+        cur = needs.audio_model(cfg)
         self.model.blockSignals(True)
         self.model.clear()
-        for it in models.SPEECH:
+        for it in langs.speech_models(cfg["audio_src"]):
             mark = "" if models.installed(it) else "  (baixar)"
             self.model.addItem(f"{it.title} — {it.note}{mark}", it.key)
             self.model.setItemData(self.model.count() - 1,
                                    f"{it.title}: {it.note} · {needs.fmt_mb(it.size_mb)}",
                                    Qt.ItemDataRole.ToolTipRole)
-        i = self.model.findData(cur)
-        if i < 0:  # unknown or empty (saved by v1.x when no model existed): the recommended one
-            i = max(0, self.model.findData(config.DEFAULTS["model"]))
-        self.model.setCurrentIndex(i)
+        self.model.setCurrentIndex(max(0, self.model.findData(cur)))
         self.model.blockSignals(False)
         self.gpu_hint.setVisible(models.has_nvidia_gpu() and not gpu.libs_available())
 
@@ -779,8 +804,12 @@ class MainWindow(QWidget):
             self.ocr.start(self.cfg["ocr_area"], src, tgt, self.cfg["device"],
                            int(self.overlay.winId()), self.cfg["ocr_cover"])
         else:
-            self.engine.start(self.cfg["source"] or None, self.cfg["model"],
-                              self.cfg["device"], self.cfg["vad_threshold"], self.cfg["stable"])
+            src, tgt = self.cfg["audio_src"], self.cfg["audio_tgt"]
+            self.history.appendPlainText(f"— Ouvindo {langs.SOURCES[src]} → {langs.TARGETS[tgt]} —")
+            self.overlay.set_original_spaced(src not in langs.NO_SPACES)
+            self.engine.start(self.cfg["source"] or None, needs.audio_model(self.cfg),
+                              self.cfg["device"], self.cfg["vad_threshold"], self.cfg["stable"],
+                              src, tgt)
 
     def _install_missing(self) -> bool:
         """Download what the current choice needs (after confirming). True = go on."""
@@ -814,7 +843,8 @@ class MainWindow(QWidget):
         self.btn.style().polish(self.btn)
         for w in (self.source, self.model, self.device, self.refresh, self.sens, self.stable,
                   self.manage, self.mode_audio, self.mode_screen, self.seg_audio, self.seg_screen,
-                  self.ocr_src, self.ocr_tgt, self.manage_ocr, self.pick_area, self.cover):
+                  self.ocr_src, self.ocr_tgt, self.manage_ocr, self.pick_area, self.cover,
+                  self.audio_src, self.audio_tgt):
             w.setEnabled(not running)
         if not running:
             self.timing.setText("—")

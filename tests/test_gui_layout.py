@@ -303,3 +303,70 @@ def test_model_buttons_fit_the_dialog():
         right = b.mapTo(sc.viewport(), b.rect().topRight()).x()
         assert right <= sc.viewport().width(), r["item"].key
     d.close()
+
+
+def _pick(combo, code):
+    combo.setCurrentIndex(combo.findData(code))
+    _APP.processEvents()
+
+
+def test_model_list_follows_language(win):
+    _pick(win.audio_src, "ja")
+    keys = [win.model.itemData(i) for i in range(win.model.count())]
+    assert "small.en" not in keys and win.model.currentData() == "small"
+    assert win.cfg["model"] == "small.en" and win.cfg["model_multi"] == "small"
+    win.model.setCurrentIndex(win.model.findData("base"))
+    assert win.cfg["model_multi"] == "base" and win.cfg["model"] == "small.en"
+    _pick(win.audio_src, "en")
+    assert win.model.currentData() == "small.en"
+    _pick(win.audio_src, "ko")
+    assert win.model.currentData() == "base"          # other-language choice remembered
+
+
+def test_audio_subtitle_and_needs(win):
+    from legenda import needs
+
+    _pick(win.audio_src, "fr")
+    _pick(win.audio_tgt, "en")
+    assert win.sub.text().startswith("Francês → Inglês")
+    assert (win.cfg["audio_src"], win.cfg["audio_tgt"]) == ("fr", "en")
+    assert [i.key for i in needs.needed(win.cfg)] == ["opus-fr-en", "small"]
+    assert "inglês" not in win.seg_audio.toolTip()
+
+
+def test_audio_language_marks(win):
+    texts = [win.audio_src.itemText(i) for i in range(win.audio_src.count())]
+    assert all(t.endswith("(baixar)") for t in texts)
+    _fake_installed(models.speech_item("small.en"))
+    win._mark_missing()
+    assert win.audio_src.itemText(win.audio_src.findData("en")) == "Inglês"
+    assert win.audio_tgt.itemText(win.audio_tgt.findData("en")) == "Inglês"
+
+
+def test_running_disables_language_combos(win):
+    win._set_state("listening", "Ouvindo")
+    assert not win.audio_src.isEnabled() and not win.audio_tgt.isEnabled()
+    win._set_state("stopped", "Parado")
+    assert win.audio_src.isEnabled() and win.audio_tgt.isEnabled()
+
+
+def test_start_passes_languages(win, monkeypatch):
+    calls = []
+    monkeypatch.setattr(win, "_install_missing", lambda: True)
+    monkeypatch.setattr(win.engine, "start", lambda *a, **k: calls.append((a, k)))
+    _pick(win.audio_src, "ja")
+    _pick(win.audio_tgt, "es")
+    win.toggle()
+    (a, k), = calls
+    assert a[1] == "small" and a[5:] == ("ja", "es")
+    assert win.overlay.original_spaced is False
+    assert "Japonês → Espanhol" in win.history.toPlainText()
+
+
+def test_user_height_kept_on_audio_language_change(win):
+    win.show()
+    win.resize(440, 700)
+    _APP.processEvents()
+    _pick(win.audio_src, "de")
+    assert win.height() == 700
+    win.hide()
