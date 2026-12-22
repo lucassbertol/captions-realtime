@@ -40,8 +40,9 @@ Portuguese, with their meaning in parentheses.
 
 There are two modes:
 
-- **Ouvir o áudio** (listen to the audio). It listens to the PC's sound, recognizes English
-  speech, and shows the Brazilian Portuguese translation about 1 second after it is spoken.
+- **Ouvir o áudio** (listen to the audio). It listens to the PC's sound, recognizes speech in
+  9 languages, and shows the translation in the language you pick (Brazilian Portuguese by
+  default) about 1 second after it is spoken.
 - **Ler legenda da tela** (read on-screen subtitles). It reads subtitles burned into the
   video image in 9 languages, translates them into the language you pick, and draws the
   translation **over the original**.
@@ -110,7 +111,8 @@ and the app restarts. Settings and models are kept.
 ## Usage
 
 ### Audio mode
-1. Choose **Ouvir o áudio**. In **Ouvir de** (listen from), pick the sound output
+1. Choose **Ouvir o áudio**, the language spoken in the video (**Fala em**) and the
+   target language (**Traduzir para**). In **Ouvir de** (listen from), pick the sound output
    (speakers, headphones, HDMI). The meter turns green when it detects speech.
 2. Press **Instalar e iniciar** the first time, or **Iniciar legendas** (start subtitles)
    afterwards.
@@ -148,11 +150,12 @@ the ones you don't use.
 
 | Mode | Reads / listens to | Translates into |
 |---|---|---|
-| Audio | English | Portuguese (BR) |
+| Audio | English, Spanish, French, German, Italian, Russian, Japanese, Chinese, Korean | Portuguese (BR), English, Spanish, French, German, Italian, Russian |
 | Screen reading | English, Spanish, French, German, Italian, Russian, Japanese, Chinese, Korean | Portuguese (BR), English, Spanish, French, German, Italian, Russian |
 
-In screen mode, languages other than English are translated through English
-(for example Korean → English → Portuguese).
+In both modes, languages other than English are translated through English
+(for example Korean → English → Portuguese). In audio mode this makes the subtitle a little
+slower than with English speech.
 
 | Download | Size |
 |---|---|
@@ -164,7 +167,10 @@ In screen mode, languages other than English are translated through English
 
 ## Which speech model?
 
-Time for each subtitle update, measured on a GTX 1650 Super:
+Models ending in `.en` and `distil-large-v3` only understand English. For other
+languages the window lists the multilingual models, and you choose which one to download.
+
+English speech. Time for each subtitle update, measured on a GTX 1650 Super:
 
 | Model | Download | Time | Best for |
 |---|---|---|---|
@@ -174,11 +180,22 @@ Time for each subtitle update, measured on a GTX 1650 Super:
 | medium.en | 1.5 GB | ~950 ms | more accurate, slower |
 | distil-large-v3 | 1.5 GB | ~1.2 s | strong GPUs (RTX 3060 or better) |
 
+Other languages:
+
+| Model | Download | Best for |
+|---|---|---|
+| tiny | 78 MB | very weak PCs (less accurate) |
+| base | 147 MB | PCs without a graphics card |
+| **small** | 486 MB | **recommended** |
+| medium | 1.5 GB | more accurate, slower |
+| large-v3-turbo | 1.6 GB | most accurate, strong GPUs (RTX 3060 or better) |
+
 ## Command line
 
 ```bash
 ./LegendaAoVivo-x86_64.AppImage --cli --debug --show-en   # no window, prints timings
 ./LegendaAoVivo-x86_64.AppImage --list-sources            # lists sound outputs
+./LegendaAoVivo-x86_64.AppImage --cli --lang es --to pt    # Spanish speech, Portuguese subtitles
 ```
 
 On Windows the same options work with `LegendaAoVivo.exe`, found in

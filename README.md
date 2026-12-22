@@ -37,8 +37,9 @@ Tudo roda no seu PC, com modelos de código aberto. Depois de baixados, ele func
 
 São dois modos:
 
-- **Ouvir o áudio.** Ouve o som do PC, reconhece a fala em inglês e mostra a tradução em
-  português do Brasil cerca de 1 segundo depois da fala.
+- **Ouvir o áudio.** Ouve o som do PC, reconhece a fala em 9 línguas e mostra a tradução
+  na língua que você escolher (português do Brasil por padrão) cerca de 1 segundo depois
+  da fala.
 - **Ler legenda da tela.** Lê a legenda que já vem gravada na imagem do vídeo, em 9 línguas,
   traduz para a língua que você escolher e mostra a tradução **cobrindo a original**.
 
@@ -105,7 +106,8 @@ reinicia. Ajustes e modelos continuam.
 ## Como usar
 
 ### Modo áudio
-1. Escolha **Ouvir o áudio**. Em **Ouvir de**, escolha a saída de som (caixas de som, fone,
+1. Escolha **Ouvir o áudio**, a língua falada no vídeo (**Fala em**) e a da tradução
+   (**Traduzir para**). Em **Ouvir de**, escolha a saída de som (caixas de som, fone,
    HDMI). O medidor fica verde quando detecta voz.
 2. Aperte **Instalar e iniciar** na primeira vez, ou **Iniciar legendas** nas próximas.
 3. Dê play no vídeo.
@@ -135,11 +137,12 @@ modelos, onde dá para baixar outros ou remover os que não usa.
 
 | Modo | Lê / ouve | Traduz para |
 |---|---|---|
-| Áudio | Inglês | Português (BR) |
+| Áudio | Inglês, espanhol, francês, alemão, italiano, russo, japonês, chinês, coreano | Português (BR), inglês, espanhol, francês, alemão, italiano, russo |
 | Leitura de tela | Inglês, espanhol, francês, alemão, italiano, russo, japonês, chinês, coreano | Português (BR), inglês, espanhol, francês, alemão, italiano, russo |
 
-No modo tela, línguas diferentes do inglês passam pelo inglês
-(por exemplo, coreano → inglês → português).
+Nos dois modos, línguas diferentes do inglês passam pelo inglês
+(por exemplo, coreano → inglês → português). No áudio, isso deixa a legenda um pouco mais
+lenta que com fala em inglês.
 
 | Download | Tamanho |
 |---|---|
@@ -151,7 +154,10 @@ No modo tela, línguas diferentes do inglês passam pelo inglês
 
 ## Qual modelo de voz?
 
-Tempo de cada atualização da legenda, medido numa GTX 1650 Super:
+Os modelos terminados em `.en` e o `distil-large-v3` só entendem inglês. Para as outras
+línguas, a janela mostra os modelos multilíngues, e você escolhe qual baixar.
+
+Fala em inglês. Tempo de cada atualização da legenda, medido numa GTX 1650 Super:
 
 | Modelo | Download | Tempo | Para quem |
 |---|---|---|---|
@@ -161,11 +167,22 @@ Tempo de cada atualização da legenda, medido numa GTX 1650 Super:
 | medium.en | 1,5 GB | ~950 ms | mais preciso, mais lento |
 | distil-large-v3 | 1,5 GB | ~1,2 s | placas fortes (RTX 3060 ou melhor) |
 
+Outras línguas:
+
+| Modelo | Download | Para quem |
+|---|---|---|
+| tiny | 78 MB | PCs bem fracos (erra mais) |
+| base | 147 MB | PC sem placa de vídeo |
+| **small** | 486 MB | **recomendado** |
+| medium | 1,5 GB | mais preciso, mais lento |
+| large-v3-turbo | 1,6 GB | o mais preciso, placas fortes (RTX 3060 ou melhor) |
+
 ## Linha de comando
 
 ```bash
 ./LegendaAoVivo-x86_64.AppImage --cli --debug --show-en   # sem janela, mostra os tempos
 ./LegendaAoVivo-x86_64.AppImage --list-sources            # lista as saídas de som
+./LegendaAoVivo-x86_64.AppImage --cli --lang es --to pt    # fala em espanhol, legenda em português
 ```
 
 No Windows, as mesmas opções valem para o `LegendaAoVivo.exe`, que fica em
