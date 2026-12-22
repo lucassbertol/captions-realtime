@@ -50,3 +50,13 @@ def test_make_translator_uses_prefix_only_for_pt(monkeypatch):
     tr = translate.make_translator("ko", "pt", "cpu")
     assert calls == [("opus-ko-en", ""), ("opus-en-pt", ">>pob<<")]
     assert tr.translate("Olá.") == "Olá."
+
+
+def test_same_language_is_identity(monkeypatch):
+    import pytest
+
+    from legenda import translate
+
+    monkeypatch.setattr(translate, "_opus_fn", lambda *a, **k: pytest.fail("must not load"))
+    assert translate.make_translator("es", "es", "cpu").translate("Hola. ¿Qué tal?") == \
+        "Hola. ¿Qué tal?"

@@ -26,17 +26,20 @@ class Engine(QObject):
         self._asr = None
         self._asr_key = None
         self._tr = None
+        self._tr_key = None
         self.running = False
 
     # --- public API (call from the UI thread) ---
     def start(self, source: str | None, model: str, device: str,
-              vad_threshold: float = 0.5, stable: bool = False):
+              vad_threshold: float = 0.5, stable: bool = False,
+              src: str = "en", tgt: str = "pt"):
         if self.running:
             return
         self.running = True
         self._stop.clear()
         self._thread = threading.Thread(
-            target=self._run, args=(source, model, device, vad_threshold, stable), daemon=True)
+            target=self._run, args=(source, model, device, vad_threshold, stable, src, tgt),
+            daemon=True)
         self._thread.start()
 
     def stop(self):
@@ -47,19 +50,22 @@ class Engine(QObject):
             self._thread.join(timeout)
 
     # --- worker thread ---
-    def _load(self, model: str, device: str):
-        from .asr import WhisperASR
-        from .translate import Translator
+    def _load(self, model: str, device: str, src: str = "en", tgt: str = "pt"):
+        from . import asr, translate
 
-        if self._asr_key != (model, device):
+        if self._asr_key != (model, device, src):
             self._asr = None  # free GPU memory before loading another model
-            self._asr = WhisperASR(model, device)
-            self._asr_key = (model, device)
-        if self._tr is None:
-            self._tr = Translator(device="cuda" if self._asr.device == "cuda" else "cpu")
-            self._tr.translate("Hello.")  # warm-up
+            self._asr = asr.WhisperASR(model, device, lang=src)
+            self._asr_key = (model, device, src)
+        tr_device = "cuda" if self._asr.device == "cuda" else "cpu"
+        if self._tr_key != (src, tgt, tr_device):
+            self._tr = None
+            self._tr = translate.make_translator(src, tgt, tr_device)
+            self._tr_key = (src, tgt, tr_device)
+            self._tr.translate("Hello." if src == "en" else ".")  # warm-up
 
-    def _run(self, source, model, device, vad_threshold, stable):
+    def _run(self, source, model, device, vad_threshold, stable, src="en", tgt="pt"):
+        from . import langs
         from .audio import AudioCapture
         from .streamer import Streamer
         from .vad import SileroVAD
@@ -68,12 +74,14 @@ class Engine(QObject):
         try:
             self.status.emit("loading", "Carregando modelos…")
             t0 = time.time()
-            self._load(model, device)
+            self._load(model, device, src, tgt)
+            spaced = src not in langs.NO_SPACES
             if self._stop.is_set():
                 raise _Stopped
             cap = AudioCapture(source)
             self.status.emit("listening",
-                             f"Ouvindo · {self._asr.device.upper()} · {model} · pronto em {time.time() - t0:.1f}s")
+                             f"Ouvindo {langs.SOURCES[src]} → {langs.TARGETS[tgt]} · "
+                             f"{self._asr.device.upper()} · {model} · pronto em {time.time() - t0:.1f}s")
             last_asr = [0]
             # the last finished sentence is given to Whisper as context, so names
             # and terms stay consistent from one sentence to the next
@@ -92,7 +100,7 @@ class Engine(QObject):
                 voice[0] = vad.prob(chunk) >= vad_threshold
                 return voice[0]
 
-            st = Streamer(timed_asr, is_speech=is_speech, stable=stable)
+            st = Streamer(timed_asr, is_speech=is_speech, stable=stable, spaced=spaced)
             last_level = 0.0
             while not self._stop.is_set():
                 chunk = cap.drain()
@@ -111,7 +119,7 @@ class Engine(QObject):
                     self.timing.emit(last_asr[0], int(1000 * (time.time() - a)))
                     self.text.emit(kind, pt, en)
                     if kind == "final":
-                        context[0] = " ".join(en.split()[-30:])
+                        context[0] = " ".join(en.split()[-30:]) if spaced else en[-60:]
         except _Stopped:
             error = None
         except BaseException as e:

@@ -1,4 +1,4 @@
-"""Legenda ao vivo: áudio do PC em inglês -> legenda PT-BR na tela.
+"""Legenda ao vivo: áudio do PC -> legenda traduzida na tela.
 
 Sem opções abre a janela de controle; com opções roda direto pelo terminal.
 """
@@ -10,11 +10,17 @@ import sys
 def cli(argv):
     ap = argparse.ArgumentParser(prog="legenda", description=__doc__)
     ap.add_argument("--source", help="fonte de áudio .monitor (padrão: saída atual)")
-    ap.add_argument("--model", default="small.en",
-                    help="tiny.en | base.en | small.en (padrão) | medium.en")
+    ap.add_argument("--model", default=None,
+                    help="inglês: tiny.en | base.en | small.en (padrão) | medium.en | "
+                         "distil-large-v3; outras línguas: tiny | base | small (padrão) | "
+                         "medium | large-v3-turbo")
+    ap.add_argument("--lang", default="en",
+                    help="língua falada: en es fr de it ru ja zh ko (padrão en)")
+    ap.add_argument("--to", default="pt",
+                    help="língua da legenda: pt en es fr de it ru (padrão pt)")
     ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
     ap.add_argument("--font-size", type=int, default=30)
-    ap.add_argument("--show-en", action="store_true", help="mostra o inglês embaixo")
+    ap.add_argument("--show-en", action="store_true", help="mostra o original embaixo")
     ap.add_argument("--max-words", type=int, default=9,
                     help="palavras na tela antes de limpar e começar outra (0 = sem limite)")
     ap.add_argument("--vad", type=float, default=0.5,
@@ -25,6 +31,16 @@ def cli(argv):
     ap.add_argument("--list-sources", action="store_true")
     ap.add_argument("--cli", action="store_true", help="roda sem janela, com as opções padrão")
     args = ap.parse_args(argv)
+    from . import langs
+
+    if args.lang not in langs.SOURCES:
+        ap.error(f"--lang: use uma de {' '.join(langs.SOURCES)}")
+    if args.to not in langs.TARGETS:
+        ap.error(f"--to: use uma de {' '.join(langs.TARGETS)}")
+    if args.model is None:
+        args.model = "small.en" if args.lang == "en" else "small"
+    if args.model not in {it.key for it in langs.speech_models(args.lang)}:
+        ap.error(f"--model {args.model} não entende {langs.SOURCES[args.lang]}")
 
     if args.list_sources:
         from .audio import list_monitors
@@ -41,6 +57,7 @@ def cli(argv):
     from .theme import setup_fonts
     setup_fonts(app)
     ov = Overlay(font_size=args.font_size, show_en=args.show_en, max_words=args.max_words)
+    ov.set_original_spaced(args.lang not in langs.NO_SPACES)
     eng = Engine()
     timing = [0, 0]
     eng.timing.connect(lambda a, t: timing.__setitem__(slice(None), [a, t]))
@@ -58,7 +75,7 @@ def cli(argv):
 
     eng.text.connect(on_text)
     eng.status.connect(on_status)
-    eng.start(args.source, args.model, args.device, args.vad, args.stable)
+    eng.start(args.source, args.model, args.device, args.vad, args.stable, args.lang, args.to)
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     signal.signal(signal.SIGTERM, lambda *_: app.quit())
     tick = QTimer()
