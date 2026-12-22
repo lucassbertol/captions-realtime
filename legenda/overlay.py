@@ -16,7 +16,7 @@ from PyQt5.QtCore import QRectF, Qt, QTimer
 from PyQt5.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
 from PyQt5.QtWidgets import QApplication, QWidget
 
-from .paging import current_page, page_key, split_sentences
+from .paging import current_page, current_page_chars, page_key, split_sentences
 
 
 def fit_font_size(text: str, w: int, h: int, start: int, measure) -> int:
@@ -59,6 +59,7 @@ class Overlay(QWidget):
         self.area = None            # screen mode: (x, y, w, h) in X pixels
         self.area_text = ""
         self.area_cover = True
+        self.original_spaced = True  # False: original without spaces (ja, zh)
         self.set_style(font_size, show_en, bottom_margin, bg_alpha, max_words, two_lines)
         self.show()
 
@@ -147,6 +148,11 @@ class Overlay(QWidget):
                 self._draw(p, line, font, y, QColor(255, 255, 255))
             y += fm.height()
 
+    def set_original_spaced(self, spaced: bool):
+        """The original text has spaces between words (False for Japanese, Chinese):
+        then it is joined without spaces and paged by characters."""
+        self.original_spaced = spaced
+
     def toggle_hidden(self):
         self.hidden_by_user = not self.hidden_by_user
         self.update()
@@ -184,7 +190,7 @@ class Overlay(QWidget):
         # finished sentences + the one being spoken form one growing stream,
         # so pages only move forward
         stream_pt = " ".join(self.done_pt + [pt])
-        stream_en = " ".join(self.done_en + [en])
+        stream_en = (" " if self.original_spaced else "").join(self.done_en + [en])
         if kind == "final":
             self.done_pt.append(pt)
             self.done_en.append(en)
@@ -219,7 +225,8 @@ class Overlay(QWidget):
             self.page_since = time.monotonic()
         self.key = key
         self.pt = current_page(stream_pt, self.max_words)
-        self.en = current_page(stream_en, self.max_words)
+        self.en = (current_page(stream_en, self.max_words) if self.original_spaced
+                   else current_page_chars(stream_en, 2 * self.max_words))
         self._layout()
         self.update()
 

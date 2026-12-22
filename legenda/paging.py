@@ -1,6 +1,7 @@
 """Decide which part of a growing subtitle is on screen.
 
 - Each new sentence starts a new subtitle (earlier sentences disappear).
+- Without spaces (Japanese, Chinese) the original is counted in characters.
 - Within a sentence, at most N words are shown: when it grows past N words
   the screen is cleared and the next words start a fresh subtitle.
 
@@ -26,6 +27,19 @@ def current_page(text: str, max_words: int) -> str:
         return " ".join(words)
     start = (len(words) - 1) // max_words * max_words
     return " ".join(words[start:])
+
+
+def current_page_chars(text: str, max_chars: int) -> str:
+    """current_page for languages without spaces (Japanese, Chinese): the last
+    sentence, counted in characters instead of words."""
+    text = "".join(text.split())
+    sentences = [s for s in re.split(r"(?<=[.!?…。！？])", text) if s]
+    if not sentences:
+        return ""
+    last = sentences[-1]
+    if max_chars <= 0 or len(last) <= max_chars:
+        return last
+    return last[(len(last) - 1) // max_chars * max_chars:]
 
 
 def page_key(text: str, max_words: int) -> tuple[int, int] | None:

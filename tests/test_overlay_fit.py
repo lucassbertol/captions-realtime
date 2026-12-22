@@ -57,3 +57,15 @@ def test_cover_background_is_fully_opaque(overlay):
     o.show_area("Olá", "Hello", (0, 0, 300, 60), cover=True)
     img = o.grab().toImage()
     assert img.pixelColor(2, 2).alpha() == 255
+
+
+def test_unspaced_original_paged_by_chars(overlay):
+    o, _ = overlay
+    o.audio_mode()
+    o.set_style(30, True, 90, 150, max_words=3)
+    o.set_original_spaced(False)
+    o.show_text("Hoje está muito bom tempo", "今日はとても天気ですね", kind="final")
+    assert o.en == "天気ですね"            # 2 * max_words = 6 characters per page
+    assert o.pt == "bom tempo"
+    o.set_original_spaced(True)
+    o.clear()

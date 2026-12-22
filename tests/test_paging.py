@@ -1,4 +1,4 @@
-from legenda.paging import current_page
+from legenda.paging import current_page, current_page_chars
 
 NINE = "um dois três quatro cinco seis sete oito nove"
 
@@ -63,3 +63,10 @@ def test_new_sentence_is_next_page():
 
 def test_empty_has_no_page():
     assert page_key("  ", 9) is None
+
+
+def test_page_by_chars():
+    assert current_page_chars("前の文。今日はとても天気ですね", 6) == "天気ですね"
+    assert current_page_chars("短い。", 6) == "短い。"
+    assert current_page_chars("ABCDEFG", 0) == "ABCDEFG"
+    assert current_page_chars("", 6) == ""
