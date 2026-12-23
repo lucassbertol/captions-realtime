@@ -60,3 +60,15 @@ def test_same_language_is_identity(monkeypatch):
     monkeypatch.setattr(translate, "_opus_fn", lambda *a, **k: pytest.fail("must not load"))
     assert translate.make_translator("es", "es", "cpu").translate("Hola. ¿Qué tal?") == \
         "Hola. ¿Qué tal?"
+
+
+def test_prefix_only_on_english_to_target_step(monkeypatch):
+    from legenda import translate
+    calls = []
+    monkeypatch.setattr(translate, "_opus_fn",
+                        lambda item, dev, prefix="": (calls.append((item.key, prefix)), lambda s: s)[1])
+    translate.make_translator("sr", "no", "cpu")
+    assert calls == [("opus-hbs-en", ""), ("opus-en-no", ">>nob<<")]
+    calls.clear()
+    translate.make_translator("en", "hr", "cpu")
+    assert calls == [("opus-en-hbs", ">>hrv<<")]

@@ -51,8 +51,11 @@ def route_fn(steps: list[Callable[[str], str]]) -> Callable[[str], str]:
 def make_translator(src: str, tgt: str, device: str) -> "Translator":
     from . import langs, models
 
-    steps = [_opus_fn(it, device, ">>pob<<" if it is models.TRANSLATOR else "")
-             for it in langs.route(src, tgt)]
+    items = langs.route(src, tgt)
+    last = len(items) - 1
+    # the target tag belongs only to the final English -> target step
+    steps = [_opus_fn(it, device, models.TARGET_PREFIX.get(tgt, "") if i == last and tgt != "en" else "")
+             for i, it in enumerate(items)]
     return Translator(fn=route_fn(steps))
 
 
