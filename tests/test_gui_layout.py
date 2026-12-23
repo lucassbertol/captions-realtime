@@ -370,3 +370,36 @@ def test_user_height_kept_on_audio_language_change(win):
     _pick(win.audio_src, "de")
     assert win.height() == 700
     win.hide()
+
+
+def test_language_boxes_follow_mode_lists(win):
+    codes = lambda c: [c.itemData(i) for i in range(c.count())]
+    assert "he" in codes(win.audio_src) and "he" not in codes(win.ocr_src)
+    assert "sr" in codes(win.ocr_src) and "sr" not in codes(win.audio_src)
+    assert win.ocr_tgt.count() == 37
+
+
+def test_weak_model_warns(win):
+    win.mode_audio.setChecked(True)  # the voice card only exists in audio mode
+    win.audio_src.setCurrentIndex(win.audio_src.findData("lv"))
+    win.model.setCurrentIndex(win.model.findData("small"))
+    assert win.model_warn.isVisibleTo(win) and "letão" in win.model_warn.text()
+    assert "fraco" in win.model.itemText(win.model.findData("small"))
+    win.model.setCurrentIndex(win.model.findData("large-v3-turbo"))
+    assert not win.model_warn.isVisibleTo(win)
+
+
+def test_english_never_warns(win):
+    win.audio_src.setCurrentIndex(win.audio_src.findData("en"))
+    assert not win.model_warn.isVisibleTo(win)
+
+
+def test_models_dialog_shows_only_wanted_translators(tmp_path, monkeypatch):
+    from legenda.model_dialog import ModelDialog
+    monkeypatch.setattr(models, "MODELS_DIR", tmp_path)
+    d = ModelDialog(wanted=frozenset({"opus-en-sk"}))
+    assert not d.rows["opus-en-sk"]["box"].isHidden()
+    assert d.rows["opus-vi-en"]["box"].isHidden()
+    d.show_all.click()
+    assert not d.rows["opus-vi-en"]["box"].isHidden()
+    assert d.show_all.isHidden()

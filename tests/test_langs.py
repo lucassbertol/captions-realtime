@@ -102,3 +102,9 @@ def test_every_target_and_source_has_a_translator():
         assert s == "en" or langs.route(s, "en")
     assert [i.key for i in langs.route("pt", "en")] == ["opus-pt-en"]
     assert len({i.key for i in models.OPUS}) == len(models.OPUS)
+
+
+def test_model_ok_is_total():
+    assert langs.model_ok("en", "small.en")
+    assert langs.model_ok("pt", "no-such-model")
+    assert langs.model_ok("zz", "small")

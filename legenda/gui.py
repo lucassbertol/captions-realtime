@@ -356,6 +356,11 @@ class MainWindow(QWidget):
         self.model.setMinimumContentsLength(12)
         self.model.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLength)
         fv.addWidget(self._row("Modelo", self.model))
+        self.model_warn = QLabel()
+        self.model_warn.setWordWrap(True)
+        self.model_warn.setObjectName("warn")
+        fv.addWidget(self.model_warn)
+        self.model.currentIndexChanged.connect(lambda _: self._update_model_warn())
         self.gpu_hint = QLabel("Placa NVIDIA encontrada: baixe a \"Aceleração por placa NVIDIA\" "
                                "em Ajustes, botão Modelos de voz e tradutor, para ficar bem mais rápido.")
         self.gpu_hint.setWordWrap(True)
@@ -487,9 +492,9 @@ class MainWindow(QWidget):
         return self.width()
 
     def _fill_langs(self):
-        for combo, names, key in ((self.ocr_src, langs.SOURCES, "ocr_src"),
+        for combo, names, key in ((self.ocr_src, langs.SCREEN_SOURCES, "ocr_src"),
                                   (self.ocr_tgt, langs.TARGETS, "ocr_tgt"),
-                                  (self.audio_src, langs.SOURCES, "audio_src"),
+                                  (self.audio_src, langs.AUDIO_SOURCES, "audio_src"),
                                   (self.audio_tgt, langs.TARGETS, "audio_tgt")):
             cur = combo.currentData() if combo.count() else self.cfg[key]
             combo.blockSignals(True)
@@ -502,9 +507,9 @@ class MainWindow(QWidget):
 
     def _mark_missing(self):
         """Suffix "(baixar)" on languages whose models are not downloaded yet."""
-        for combo, names, ok in ((self.ocr_src, langs.SOURCES, langs.source_ready),
+        for combo, names, ok in ((self.ocr_src, langs.SCREEN_SOURCES, langs.source_ready),
                                  (self.ocr_tgt, langs.TARGETS, langs.target_ready),
-                                 (self.audio_src, langs.SOURCES, self._audio_src_ready),
+                                 (self.audio_src, langs.AUDIO_SOURCES, self._audio_src_ready),
                                  (self.audio_tgt, langs.TARGETS, langs.target_ready)):
             for i in range(combo.count()):
                 code = combo.itemData(i)
@@ -702,20 +707,35 @@ class MainWindow(QWidget):
         self.model.blockSignals(True)
         self.model.clear()
         for it in langs.speech_models(cfg["audio_src"]):
+            weak = "" if langs.model_ok(cfg["audio_src"], it.key) else "  · fraco nesta língua"
             mark = "" if models.installed(it) else "  (baixar)"
-            self.model.addItem(f"{it.title} — {it.note}{mark}", it.key)
+            self.model.addItem(f"{it.title} — {it.note}{weak}{mark}", it.key)
             self.model.setItemData(self.model.count() - 1,
                                    f"{it.title}: {it.note} · {needs.fmt_mb(it.size_mb)}",
                                    Qt.ItemDataRole.ToolTipRole)
         self.model.setCurrentIndex(max(0, self.model.findData(cur)))
         self.model.blockSignals(False)
+        self._update_model_warn()
         self.gpu_hint.setVisible(models.has_nvidia_gpu() and not gpu.libs_available())
+
+    def _update_model_warn(self):
+        src, key = self.audio_src.currentData() or self.cfg["audio_src"], self.model.currentData()
+        weak = key is not None and not langs.model_ok(src, key)
+        if weak:
+            self.model_warn.setText(
+                f"Para {langs.SOURCES[src].lower()}, use {langs.MIN_MODEL[src]} ou maior: "
+                "os menores erram muito nessa língua.")
+        self.model_warn.setVisible(weak)
 
     def open_models(self, hint: str = ""):
         from .model_dialog import ModelDialog
 
         self.stop_all()
-        dlg = ModelDialog(self, hint)
+        wanted = {it.key for it in langs.route(self.ocr_src.currentData(), self.ocr_tgt.currentData())}
+        wanted |= {it.key for it in langs.route(self.audio_src.currentData(),
+                                                self.audio_tgt.currentData())}
+        wanted |= {it.key for it in langs.ocr_items(self.ocr_src.currentData())}
+        dlg = ModelDialog(self, hint, frozenset(wanted))
         dlg.changed.connect(self._fill_models)
         dlg.changed.connect(self._mark_missing)
         dlg.gpu_installed.connect(self._offer_restart)

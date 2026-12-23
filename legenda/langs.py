@@ -49,9 +49,9 @@ NO_SPACES = frozenset({"ja", "zh", "th"})
 
 def model_ok(src: str, key: str) -> bool:
     """The speech model `key` is good enough for `src` (English: any model)."""
-    if src == "en":
-        return True
     order = [it.key for it in models.SPEECH_MULTI]
+    if src == "en" or src not in MIN_MODEL or key not in order:
+        return True
     return order.index(key) >= order.index(MIN_MODEL[src])
 
 

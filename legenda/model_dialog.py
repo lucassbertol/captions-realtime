@@ -22,7 +22,7 @@ class ModelDialog(QDialog):
     changed = pyqtSignal()           # something was installed or removed
     gpu_installed = pyqtSignal()
 
-    def __init__(self, parent=None, hint: str = ""):
+    def __init__(self, parent=None, hint: str = "", wanted: frozenset[str] = frozenset()):
         super().__init__(parent)
         self.setWindowTitle("Modelos — Legenda ao vivo")
         self.setMinimumWidth(760)
@@ -60,8 +60,19 @@ class ModelDialog(QDialog):
         for it in models.OCR:
             grid.addLayout(self._row(it))
         grid.addWidget(self._section("Tradutores entre línguas"))
+        hidden = 0
         for it in sorted(models.OPUS, key=lambda i: not i.key.endswith("-en")):
-            grid.addLayout(self._row(it))
+            box = QWidget()
+            box.setLayout(self._row(it))
+            self.rows[it.key]["box"] = box
+            if it.key not in wanted and not models.installed(it):
+                box.hide()
+                hidden += 1
+            grid.addWidget(box)
+        self.show_all = QPushButton("Mostrar todos os tradutores")
+        self.show_all.clicked.connect(self._show_all)
+        self.show_all.setVisible(hidden > 0)
+        grid.addWidget(self.show_all)
         if models.has_nvidia_gpu():
             grid.addWidget(self._section("Placa de vídeo NVIDIA"))
             grid.addLayout(self._row(models.GPU))
@@ -80,6 +91,12 @@ class ModelDialog(QDialog):
         b.addWidget(close)
         root.addLayout(b)
         self.refresh()
+
+    def _show_all(self):
+        for r in self.rows.values():
+            if "box" in r:
+                r["box"].show()
+        self.show_all.hide()
 
     def _section(self, text: str) -> QLabel:
         l = QLabel(text)
