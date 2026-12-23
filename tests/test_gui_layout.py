@@ -380,7 +380,8 @@ def test_language_boxes_follow_mode_lists(win):
 
 
 def test_weak_model_warns(win):
-    win.mode_audio.setChecked(True)  # the voice card only exists in audio mode
+    win.toggle_settings()
+    win.mode_audio.setChecked(True)  # the voice card lives in the settings, audio mode
     win.audio_src.setCurrentIndex(win.audio_src.findData("lv"))
     win.model.setCurrentIndex(win.model.findData("small"))
     assert win.model_warn.isVisibleTo(win) and "letão" in win.model_warn.text()
