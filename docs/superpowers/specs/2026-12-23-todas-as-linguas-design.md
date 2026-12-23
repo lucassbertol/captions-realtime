@@ -276,3 +276,19 @@ continua sem tradução.
 - Testes: `langs` (rotas, `SCREEN_SOURCES`, leitores), `config` (valor salvo
   inválido), `translate` (prefixo por item), `ocr.join_lines` com `th`, layout
   da janela com listas longas.
+
+## Conferência do Whisper (feita em 2026-12-23, tabela 13 do artigo, WER FLEURS)
+
+- **Saem do modo áudio** (large-v2 > 30% ou sem dado): af, be, bn, cy, fa, hy,
+  is, ka, mr, sr, sw, sq (sem dado), eu (sem dado). Armênio e bengali também não
+  têm leitor, então **saem do app**. As outras ficam só no modo de tela.
+- **Menor modelo bom por língua** (primeiro com WER ≤ 30%; `large-v2` → nosso
+  `large-v3-turbo`):
+  `ar medium, bg medium, bs medium, ca base, cs medium, da medium, de tiny,
+  el medium, es tiny, et medium, fi small, fr base, gl medium, he large-v3-turbo,
+  hi medium, hr medium, hu medium, id small, it tiny, ja base, ko base,
+  lt large-v3-turbo, lv large-v3-turbo, mk medium, ms small, nl small, no small,
+  pl small, pt tiny, ro small, ru base, sk medium, sv small, th small, tl small,
+  tr base, uk small, vi small, zh small`.
+- Resultado: **modo áudio 40 línguas** (essas 39 + inglês), **modo de tela 50**,
+  **destino 37**.
