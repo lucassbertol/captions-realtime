@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
+from .names import NAMES
 from .paths import WINDOWS, data_dir
 
 DATA_DIR = data_dir()
@@ -101,8 +102,6 @@ OCR = [
 ]
 
 _POUTA = "https://object.pouta.csc.fi/"
-_NAMES = {"en": "Inglês", "es": "Espanhol", "fr": "Francês", "de": "Alemão", "it": "Italiano",
-          "ru": "Russo", "ja": "Japonês", "zh": "Chinês", "ko": "Coreano"}
 _PAIRS = [  # (from, to, zip path, download MB)
     ("es", "en", "Tatoeba-MT-models/spa-eng/opus-2021-02-19.zip", 289),
     ("fr", "en", "OPUS-MT-models/fr-en/opus-2020-02-26.zip", 278),
@@ -117,10 +116,91 @@ _PAIRS = [  # (from, to, zip path, download MB)
     ("en", "de", "OPUS-MT-models/en-de/opus-2020-02-26.zip", 275),
     ("en", "it", "OPUS-MT-models/en-it/opus-2019-12-04.zip", 318),
     ("en", "ru", "OPUS-MT-models/en-ru/opus-2020-02-11.zip", 284),
+    # new pairs (see the spec): best SentencePiece model by Tatoeba BLEU
+    ("af", "en", "Tatoeba-MT-models/afr-eng/opus+bt-2021-04-30.zip", 275),
+    ("ar", "en", "OPUS-MT-models/ar-en/opus-2019-12-18.zip", 284),
+    ("be", "en", "Tatoeba-MT-models/bel-eng/opus+bt-2021-04-30.zip", 275),
+    ("bg", "en", "OPUS-MT-models/bg-en/opus-2019-12-18.zip", 282),
+    ("ca", "en", "Tatoeba-MT-models/cat-eng/opus+bt-2021-04-30.zip", 258),
+    ("cs", "en", "OPUS-MT-models/cs-en/opus-2019-12-18.zip", 283),
+    ("cy", "en", "Tatoeba-MT-models/cym-eng/opus+bt-2021-04-30.zip", 268),
+    ("da", "en", "Tatoeba-MT-models/dan-eng/opus-2021-02-19.zip", 270),
+    ("el", "en", "Tatoeba-MT-models/ell-eng/opus-2021-02-18.zip", 281),
+    ("et", "en", "OPUS-MT-models/et-en/opus-2019-12-18.zip", 277),
+    ("eu", "en", "Tatoeba-MT-models/eus-eng/opusTCv20210807+nopar+ft95-sepvoc_transformer-small-align_2023-03-13.zip", 223),
+    ("fa", "en", "Tatoeba-MT-models/fas-eng/opus-2021-02-23.zip", 282),
+    ("fi", "en", "OPUS-MT-models/fi-en/opus-2020-02-13.zip", 288),
+    ("gl", "en", "Tatoeba-MT-models/glg-eng/opus+bt-2021-04-30.zip", 261),
+    ("he", "en", "Tatoeba-MT-models/heb-eng/opus-2021-02-19.zip", 284),
+    ("hi", "en", "Tatoeba-MT-models/hin-eng/opus+bt-2021-04-30.zip", 283),
+    ("hu", "en", "OPUS-MT-models/hu-en/opus-2019-12-18.zip", 284),
+    ("id", "en", "OPUS-MT-models/id-en/opus-2019-12-18.zip", 268),
+    ("is", "en", "Tatoeba-MT-models/isl-eng/opus+bt-2021-04-30.zip", 276),
+    ("ka", "en", "Tatoeba-MT-models/kat-eng/opus-2021-02-18.zip", 208),
+    ("lt", "en", "Tatoeba-MT-models/lit-eng/opus+bt-2021-04-30.zip", 276),
+    ("lv", "en", "Tatoeba-MT-models/lav-eng/opus-2021-02-19.zip", 276),
+    ("mk", "en", "OPUS-MT-models/mk-en/opus-2019-12-18.zip", 282),
+    ("mr", "en", "Tatoeba-MT-models/mar-eng/opus+bt-2021-04-30.zip", 275),
+    ("ms", "en", "Tatoeba-MT-models/msa-eng/opus+bt-2021-04-30.zip", 269),
+    ("nl", "en", "Tatoeba-MT-models/nld-eng/opus+bt-2021-04-30.zip", 272),
+    ("no", "en", "Tatoeba-MT-models/nor-eng/opus-2021-02-18.zip", 272),
+    ("pl", "en", "OPUS-MT-models/pl-en/opus-2019-12-18.zip", 285),
+    ("pt", "en", "Tatoeba-MT-models/por-eng/opus-2021-02-23.zip", 278),
+    ("ro", "en", "Tatoeba-MT-models/ron-eng/opus+bt-2021-04-30.zip", 275),
+    ("sq", "en", "OPUS-MT-models/sq-en/opus-2020-01-16.zip", 277),
+    ("sv", "en", "OPUS-MT-models/sv-en/opus-2020-01-16.zip", 276),
+    ("sw", "en", "Tatoeba-MT-models/swa-eng/opusTCv20210807+nopar+ft95-sepvoc_transformer-tiny11-align_2023-03-13.zip", 97),
+    ("th", "en", "Tatoeba-MT-models/tha-eng/opus+bt-2021-04-30.zip", 283),
+    ("tl", "en", "Tatoeba-MT-models/tgl-eng/opus+bt-2021-04-30.zip", 273),
+    ("tr", "en", "OPUS-MT-models/tr-en/opus-2020-01-16.zip", 283),
+    ("uk", "en", "OPUS-MT-models/uk-en/opus-2020-01-16.zip", 282),
+    ("vi", "en", "Tatoeba-MT-models/vie-eng/opus+bt-2021-04-30.zip", 267),
+    ("en", "af", "Tatoeba-MT-models/eng-afr/opus+bt-2021-03-07.zip", 275),
+    ("en", "bg", "Tatoeba-MT-models/eng-bul/opus+bt-2021-04-13.zip", 281),
+    ("en", "ca", "Tatoeba-MT-models/eng-cat/opus+bt-2021-04-10.zip", 265),
+    ("en", "cs", "Tatoeba-MT-models/eng-ces/opus-2021-02-19.zip", 276),
+    ("en", "cy", "Tatoeba-MT-models/eng-cym/opus+bt-2021-03-07.zip", 268),
+    ("en", "da", "Tatoeba-MT-models/eng-dan/opus-2021-02-19.zip", 270),
+    ("en", "el", "OPUS-MT-models/en-el/opus-2019-12-18.zip", 288),
+    ("en", "et", "OPUS-MT-models/en-et/opus-2019-12-18.zip", 277),
+    ("en", "eu", "Tatoeba-MT-models/eng-eus/opus+bt-2021-03-07.zip", 275),
+    ("en", "fi", "OPUS-MT-models/en-fi/opus+bt-2020-02-26.zip", 288),
+    ("en", "gl", "OPUS-MT-models/en-gl/opus+bt-2020-05-23.zip", 177),
+    ("en", "he", "OPUS-MT-models/en-he/opus-2019-12-18.zip", 290),
+    ("en", "hu", "Tatoeba-MT-models/eng-hun/opus+bt-2021-04-13.zip", 271),
+    ("en", "id", "OPUS-MT-models/en-id/opus-2019-12-18.zip", 269),
+    ("en", "lt", "Tatoeba-MT-models/eng-lit/opus+bt-2021-04-14.zip", 274),
+    ("en", "lv", "Tatoeba-MT-models/eng-lav/opus+bt-2021-04-14.zip", 276),
+    ("en", "mk", "OPUS-MT-models/en-mk/opus-2019-12-18.zip", 283),
+    ("en", "nl", "Tatoeba-MT-models/eng-nld/opus+bt-2021-04-14.zip", 272),
+    ("en", "no", "Tatoeba-MT-models/eng-nor/opus+bt-2021-04-20.zip", 268),
+    ("en", "pl", "Tatoeba-MT-models/eng-pol/opus-2021-02-19.zip", 289),
+    ("en", "ro", "Tatoeba-MT-models/eng-ron/opus+bt-2021-03-07.zip", 288),
+    ("en", "sq", "OPUS-MT-models/en-sq/opus-2020-01-08.zip", 277),
+    ("en", "sv", "Tatoeba-MT-models/eng-swe/opus+bt-2021-04-14.zip", 286),
+    ("en", "tr", "Tatoeba-MT-models/eng-tur/opus+bt-2021-04-10.zip", 278),
+    ("en", "uk", "OPUS-MT-models/en-uk/opus-2020-01-08.zip", 282),
+    ("en", "vi", "Tatoeba-MT-models/eng-vie/opus-2020-09-10.zip", 266),
+    ("sk", "en", "OPUS-MT-models/sk-en/opus-2020-01-16.zip", 279),
+    ("en", "sk", "OPUS-MT-models/en-sk/opus-2020-01-08.zip", 276),
+    ("hbs", "en", "Tatoeba-MT-models/hbs-eng/opus-2021-02-19.zip", 279),
+    ("en", "hbs", "Tatoeba-MT-models/eng-hbs/opus+bt-2021-04-20.zip", 276),
 ]
-OPUS = [Item(f"opus-{a}-{b}", f"Tradutor {_NAMES[a]} → {_NAMES[b]}",
+_HBS = "Croata/Sérvio/Bósnio"  # one zip serves hr, sr and bs
+
+
+def _name(code: str) -> str:
+    return _HBS if code == "hbs" else NAMES[code]
+
+
+OPUS = [Item(f"opus-{a}-{b}", f"Tradutor {_name(a)} → {_name(b)}",
              "Opus-MT da Helsinki-NLP", mb, "opus", url=_POUTA + path)
         for a, b, path, mb in _PAIRS]
+
+# some models serve several languages and need a label before the text (>>xxx<<)
+TARGET_PREFIX = {"pt": ">>pob<<", "lv": ">>lav<<", "no": ">>nob<<", "ro": ">>ron<<",
+                 "vi": ">>vie<<", "hr": ">>hrv<<", "sr": ">>srp_Cyrl<<", "bs": ">>bos_Latn<<"}
+_HBS_CODES = frozenset({"hr", "sr", "bs"})
 
 OPUS_ZIP = ("https://object.pouta.csc.fi/Tatoeba-MT-models/eng-por/"
             "opusTCv20210807+bt_transformer-big_2022-03-13.zip")
@@ -146,6 +226,7 @@ def speech_item(key: str) -> Item:
 def opus_item(src: str, tgt: str) -> Item:
     if (src, tgt) == ("en", "pt"):
         return TRANSLATOR
+    src, tgt = ("hbs" if c in _HBS_CODES else c for c in (src, tgt))
     for it in OPUS:
         if it.key == f"opus-{src}-{tgt}":
             return it

@@ -23,8 +23,11 @@ def test_missing_for_route(tmp_path, monkeypatch):
 def test_every_language_has_items():
     for s in langs.SOURCES:
         for t in langs.TARGETS:
-            for it in langs.route(s, t) + langs.ocr_items(s):
-                assert it.url or it.files or it is models.TRANSLATOR
+            for it in langs.route(s, t):
+                assert it.url or it is models.TRANSLATOR
+    for s in langs.SCREEN_SOURCES:
+        for it in langs.ocr_items(s):
+            assert it.files
 
 
 def test_portuguese_is_the_first_target():
@@ -51,4 +54,51 @@ def test_speech_models_by_language():
     assert [i.key for i in langs.speech_models("en")] == [i.key for i in models.SPEECH]
     assert [i.key for i in langs.speech_models("ja")] == \
         ["tiny", "base", "small", "medium", "large-v3-turbo"]
-    assert langs.NO_SPACES == {"ja", "zh"}
+    assert langs.NO_SPACES == {"ja", "zh", "th"}
+
+
+def test_lists_have_spec_sizes():
+    assert (len(langs.SCREEN_SOURCES), len(langs.AUDIO_SOURCES), len(langs.TARGETS)) == (50, 40, 37)
+    assert set(langs.SCREEN_SOURCES) | set(langs.AUDIO_SOURCES) == set(langs.SOURCES)
+    assert "he" in langs.AUDIO_SOURCES and "he" not in langs.SCREEN_SOURCES
+    assert "sr" in langs.SCREEN_SOURCES and "sr" not in langs.AUDIO_SOURCES
+    assert "hy" not in langs.SOURCES and "bn" not in langs.SOURCES
+
+
+def test_current_languages_come_first():
+    assert list(langs.SCREEN_SOURCES)[:9] == ["en", "es", "fr", "de", "it", "ru", "ja", "zh", "ko"]
+    assert list(langs.TARGETS)[:7] == ["pt", "en", "es", "fr", "de", "it", "ru"]
+    assert langs.TARGETS["pt"] == "Português (BR)" and langs.SOURCES["pt"] == "Português"
+
+
+def test_hbs_shared_and_prefixes():
+    assert [i.key for i in langs.route("sr", "no")] == ["opus-hbs-en", "opus-en-no"]
+    assert models.opus_item("en", "hr") is models.opus_item("en", "bs")
+    assert models.TARGET_PREFIX["sr"] == ">>srp_Cyrl<<"
+
+
+def test_hbs_install_makes_three_targets_ready(tmp_path, monkeypatch):
+    monkeypatch.setattr(models, "MODELS_DIR", tmp_path)
+    _install(models.opus_item("en", "hr"))
+    assert all(langs.target_ready(t) for t in ("hr", "sr", "bs"))
+
+
+def test_model_ok_uses_min_model():
+    assert langs.model_ok("en", "tiny.en")
+    assert langs.model_ok("pt", "tiny")
+    assert not langs.model_ok("lv", "medium") and langs.model_ok("lv", "large-v3-turbo")
+    assert not langs.model_ok("ar", "small") and langs.model_ok("ar", "medium")
+
+
+def test_existing_pairs_unchanged():
+    assert models.opus_item("es", "en").url.endswith("Tatoeba-MT-models/spa-eng/opus-2021-02-19.zip")
+    assert models.opus_item("en", "fr").url.endswith("OPUS-MT-models/en-fr/opus-2020-02-26.zip")
+
+
+def test_every_target_and_source_has_a_translator():
+    for t in langs.TARGETS:
+        assert all(it.url or it is models.TRANSLATOR for it in langs.route("en", t))
+    for s in langs.SOURCES:
+        assert s == "en" or langs.route(s, "en")
+    assert [i.key for i in langs.route("pt", "en")] == ["opus-pt-en"]
+    assert len({i.key for i in models.OPUS}) == len(models.OPUS)

@@ -1,13 +1,59 @@
 """Languages of both modes (screen subtitles and audio) and the models each one needs."""
-from . import models
+import unicodedata
 
-SOURCES = {"en": "Inglês", "es": "Espanhol", "fr": "Francês", "de": "Alemão",
-           "it": "Italiano", "ru": "Russo", "ja": "Japonês", "zh": "Chinês", "ko": "Coreano"}
-TARGETS = {"pt": "Português (BR)", "en": "Inglês", "es": "Espanhol", "fr": "Francês",
-           "de": "Alemão", "it": "Italiano", "ru": "Russo"}
+from . import models
+from .names import NAMES
+
+_FIRST_SOURCES = ["en", "es", "fr", "de", "it", "ru", "ja", "zh", "ko"]
+_FIRST_TARGETS = ["pt", "en", "es", "fr", "de", "it", "ru"]
+
+# smallest multilingual Whisper model with WER <= 30% on FLEURS (see the spec);
+# these are also the languages of the audio mode (plus English)
+MIN_MODEL = {
+    "ar": "medium", "bg": "medium", "bs": "medium", "ca": "base", "cs": "medium",
+    "da": "medium", "de": "tiny", "el": "medium", "es": "tiny", "et": "medium",
+    "fi": "small", "fr": "base", "gl": "medium", "he": "large-v3-turbo", "hi": "medium",
+    "hr": "medium", "hu": "medium", "id": "small", "it": "tiny", "ja": "base",
+    "ko": "base", "lt": "large-v3-turbo", "lv": "large-v3-turbo", "mk": "medium",
+    "ms": "small", "nl": "small", "no": "small", "pl": "small", "pt": "tiny",
+    "ro": "small", "ru": "base", "sk": "medium", "sv": "small", "th": "small",
+    "tl": "small", "tr": "base", "uk": "small", "vi": "small", "zh": "small",
+}
+
+# languages with a screen reader (everything except he, whose reader does not exist)
+_SCREEN_CODES = set(_FIRST_SOURCES) | set("""af ar be bg bs ca cs cy da el et eu fa fi gl hi hr hu
+    id is ka lt lv mk mr ms nl no pl pt ro sk sq sr sv sw th tl tr uk vi""".split())
+_AUDIO_CODES = {"en"} | set(MIN_MODEL)
+_TARGET_CODES = set(_FIRST_TARGETS) | set("""af bg bs ca cs cy da el et eu fi gl he hr hu id lt lv
+    mk nl no pl ro sk sq sr sv tr uk vi""".split())
+
+
+def _sort_key(code: str) -> str:
+    return unicodedata.normalize("NFD", NAMES[code])
+
+
+def _ordered(codes, first, names) -> dict[str, str]:
+    """The current languages first, then the new ones by name (accents ignored by NFD)."""
+    rest = sorted((c for c in codes if c not in first), key=_sort_key)
+    return {c: names.get(c, NAMES[c]) for c in [c for c in first if c in codes] + rest}
+
+
+SOURCES = _ordered(_SCREEN_CODES | _AUDIO_CODES, _FIRST_SOURCES, {})
+SCREEN_SOURCES = _ordered(_SCREEN_CODES, _FIRST_SOURCES, {})
+AUDIO_SOURCES = _ordered(_AUDIO_CODES, _FIRST_SOURCES, {})
+TARGETS = _ordered(_TARGET_CODES, _FIRST_TARGETS, {"pt": "Português (BR)"})
 
 # languages written without spaces between words
-NO_SPACES = frozenset({"ja", "zh"})
+NO_SPACES = frozenset({"ja", "zh", "th"})
+
+
+def model_ok(src: str, key: str) -> bool:
+    """The speech model `key` is good enough for `src` (English: any model)."""
+    if src == "en":
+        return True
+    order = [it.key for it in models.SPEECH_MULTI]
+    return order.index(key) >= order.index(MIN_MODEL[src])
+
 
 _EXTRA_READER = {"ko": "korean", "ru": "cyrillic"}
 
