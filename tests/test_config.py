@@ -85,3 +85,10 @@ def test_audio_languages_validated(tmp_path):
     assert (c["audio_src"], c["audio_tgt"]) == ("en", "pt")   # ko is not a target
     p.write_text(json.dumps({"audio_src": "ja", "audio_tgt": "es"}))
     assert (load(p)["audio_src"], load(p)["audio_tgt"]) == ("ja", "es")
+
+
+def test_language_saved_for_other_mode_falls_back(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text('{"audio_src": "sr", "ocr_src": "he", "audio_tgt": "hr", "ocr_tgt": "ja"}')
+    c = load(p)
+    assert (c["audio_src"], c["ocr_src"], c["audio_tgt"], c["ocr_tgt"]) == ("en", "en", "hr", "pt")

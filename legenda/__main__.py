@@ -14,10 +14,12 @@ def cli(argv):
                     help="inglês: tiny.en | base.en | small.en (padrão) | medium.en | "
                          "distil-large-v3; outras línguas: tiny | base | small (padrão) | "
                          "medium | large-v3-turbo")
+    from . import langs
+
     ap.add_argument("--lang", default="en",
-                    help="língua falada: en es fr de it ru ja zh ko (padrão en)")
+                    help=f"língua falada: {' '.join(langs.AUDIO_SOURCES)} (padrão en)")
     ap.add_argument("--to", default="pt",
-                    help="língua da legenda: pt en es fr de it ru (padrão pt)")
+                    help=f"língua da legenda: {' '.join(langs.TARGETS)} (padrão pt)")
     ap.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
     ap.add_argument("--font-size", type=int, default=30)
     ap.add_argument("--show-en", action="store_true", help="mostra o original embaixo")
@@ -31,16 +33,15 @@ def cli(argv):
     ap.add_argument("--list-sources", action="store_true")
     ap.add_argument("--cli", action="store_true", help="roda sem janela, com as opções padrão")
     args = ap.parse_args(argv)
-    from . import langs
 
-    if args.lang not in langs.SOURCES:
-        ap.error(f"--lang: use uma de {' '.join(langs.SOURCES)}")
+    if args.lang not in langs.AUDIO_SOURCES:
+        ap.error(f"--lang: use uma de {' '.join(langs.AUDIO_SOURCES)}")
     if args.to not in langs.TARGETS:
         ap.error(f"--to: use uma de {' '.join(langs.TARGETS)}")
     if args.model is None:
         args.model = "small.en" if args.lang == "en" else "small"
     if args.model not in {it.key for it in langs.speech_models(args.lang)}:
-        ap.error(f"--model {args.model} não entende {langs.SOURCES[args.lang]}")
+        ap.error(f"--model {args.model} não entende {langs.AUDIO_SOURCES[args.lang]}")
 
     if args.list_sources:
         from .audio import list_monitors

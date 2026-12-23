@@ -71,3 +71,9 @@ def test_audio_model_falls_back_per_language():
     assert needs.audio_model(cfg(audio_src="fr", model_multi="small.en")) == "small"
     assert needs.audio_model(cfg(audio_src="en", model="medium")) == "small.en"
     assert needs.audio_model(cfg(audio_src="fr", model_multi="medium")) == "medium"
+
+
+def test_audio_new_language_pair_route(tmp_path, monkeypatch):
+    monkeypatch.setattr(models, "MODELS_DIR", tmp_path)
+    got = needs.needed({**config.DEFAULTS, "audio_src": "pt", "audio_tgt": "sk"})
+    assert [i.key for i in got] == ["opus-pt-en", "opus-en-sk", "small"]

@@ -37,8 +37,10 @@ def _valid(k: str, v) -> bool:
 
     if k == "mode":
         return v in ("audio", "screen")
-    if k in ("ocr_src", "audio_src"):
-        return v in langs.SOURCES
+    if k == "ocr_src":
+        return v in langs.SCREEN_SOURCES
+    if k == "audio_src":
+        return v in langs.AUDIO_SOURCES
     if k in ("ocr_tgt", "audio_tgt"):
         return v in langs.TARGETS
     if k == "window":  # [x, y, w, h] da janela principal
