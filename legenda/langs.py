@@ -20,9 +20,10 @@ MIN_MODEL = {
     "tl": "small", "tr": "base", "uk": "small", "vi": "small", "zh": "small",
 }
 
-# languages with a screen reader (everything except he, whose reader does not exist)
+# languages with a screen reader. he and ka have none (PaddleOCR's "ka" model reads Kannada);
+# he stays in the audio mode, ka has no other mode and is left out
 _SCREEN_CODES = set(_FIRST_SOURCES) | set("""af ar be bg bs ca cs cy da el et eu fa fi gl hi hr hu
-    id is ka lt lv mk mr ms nl no pl pt ro sk sq sr sv sw th tl tr uk vi""".split())
+    id is lt lv mk mr ms nl no pl pt ro sk sq sr sv sw th tl tr uk vi""".split())
 _AUDIO_CODES = {"en"} | set(MIN_MODEL)
 _TARGET_CODES = set(_FIRST_TARGETS) | set("""af bg bs ca cs cy da el et eu fi gl he hr hu id lt lv
     mk nl no pl ro sk sq sr sv tr uk vi""".split())
@@ -55,7 +56,12 @@ def model_ok(src: str, key: str) -> bool:
     return order.index(key) >= order.index(MIN_MODEL[src])
 
 
-_EXTRA_READER = {"ko": "korean", "ru": "cyrillic"}
+_EXTRA_READER = {
+    "ko": "korean", "ru": "cyrillic", "uk": "cyrillic", "be": "cyrillic",
+    "bg": "cyrillic-all", "mk": "cyrillic-all", "sr": "cyrillic-all",
+    "ar": "arabic", "fa": "arabic", "hi": "devanagari", "mr": "devanagari",
+    "el": "greek", "th": "thai",
+}
 
 
 def _ocr(key: str) -> models.Item:

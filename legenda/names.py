@@ -5,7 +5,7 @@ NAMES = {
     "el": "Grego", "en": "Inglês", "es": "Espanhol", "et": "Estoniano", "eu": "Basco",
     "fa": "Persa", "fi": "Finlandês", "fr": "Francês", "gl": "Galego", "he": "Hebraico",
     "hi": "Hindi", "hr": "Croata", "hu": "Húngaro", "id": "Indonésio", "is": "Islandês",
-    "it": "Italiano", "ja": "Japonês", "ka": "Georgiano", "ko": "Coreano", "lt": "Lituano",
+    "it": "Italiano", "ja": "Japonês", "ko": "Coreano", "lt": "Lituano",
     "lv": "Letão", "mk": "Macedônio", "mr": "Marati", "ms": "Malaio", "nl": "Holandês",
     "no": "Norueguês", "pl": "Polonês", "pt": "Português", "ro": "Romeno", "ru": "Russo",
     "sk": "Eslovaco", "sq": "Albanês", "sr": "Sérvio", "sv": "Sueco", "sw": "Suaíli",

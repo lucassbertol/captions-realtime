@@ -7,11 +7,19 @@ import numpy as np
 
 from . import langs, models
 
-NO_SPACE = {"ja", "zh"}  # scripts written without spaces between words
-ONE_CHAR_OK = {"ja", "zh", "ko"}  # one character/syllable can be a whole line (嗯, 응)
+NO_SPACE = langs.NO_SPACES  # scripts written without spaces between words
+ONE_CHAR_OK = {"ja", "zh", "ko", "th"}  # one character/syllable can be a whole line (嗯, 응)
 
 # rec model of each extra reader: (ocr_version, lang_type, model_type)
-_REC = {"korean": ("PP-OCRv5", "korean", "mobile"), "cyrillic": ("PP-OCRv5", "eslav", "mobile")}
+_REC = {
+    "korean": ("PP-OCRv5", "korean", "mobile"),
+    "cyrillic": ("PP-OCRv5", "eslav", "mobile"),
+    "cyrillic-all": ("PP-OCRv5", "cyrillic", "mobile"),
+    "arabic": ("PP-OCRv5", "arabic", "mobile"),
+    "devanagari": ("PP-OCRv5", "devanagari", "mobile"),
+    "greek": ("PP-OCRv5", "el", "mobile"),
+    "thai": ("PP-OCRv5", "th", "mobile"),
+}
 
 
 def join_lines(boxes: list[tuple[float, str, float]], src: str, min_score: float = 0.5) -> str:

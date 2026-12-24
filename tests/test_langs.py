@@ -1,3 +1,5 @@
+import pytest
+
 from legenda import langs, models
 
 
@@ -58,7 +60,7 @@ def test_speech_models_by_language():
 
 
 def test_lists_have_spec_sizes():
-    assert (len(langs.SCREEN_SOURCES), len(langs.AUDIO_SOURCES), len(langs.TARGETS)) == (50, 40, 37)
+    assert (len(langs.SCREEN_SOURCES), len(langs.AUDIO_SOURCES), len(langs.TARGETS)) == (49, 40, 37)
     assert set(langs.SCREEN_SOURCES) | set(langs.AUDIO_SOURCES) == set(langs.SOURCES)
     assert "he" in langs.AUDIO_SOURCES and "he" not in langs.SCREEN_SOURCES
     assert "sr" in langs.SCREEN_SOURCES and "sr" not in langs.AUDIO_SOURCES
@@ -108,3 +110,17 @@ def test_model_ok_is_total():
     assert langs.model_ok("en", "small.en")
     assert langs.model_ok("pt", "no-such-model")
     assert langs.model_ok("zz", "small")
+
+
+def test_ocr_items_new_scripts():
+    assert [i.key for i in langs.ocr_items("uk")] == ["main", "cyrillic"]
+    assert [i.key for i in langs.ocr_items("sr")] == ["main", "cyrillic-all"]
+    assert [i.key for i in langs.ocr_items("fa")] == ["main", "arabic"]
+    assert [i.key for i in langs.ocr_items("vi")] == ["main"]
+
+
+def test_georgian_has_no_reader():
+    # PaddleOCR's "ka" model reads Kannada, not Georgian, and no speech model is good enough
+    assert "ka" not in langs.SOURCES
+    with pytest.raises(KeyError):
+        models.opus_item("ka", "en")

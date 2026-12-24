@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from legenda import langs, models
+from legenda import ocr
 from legenda.ocr import join_lines
 
 
@@ -77,3 +78,19 @@ def test_lone_letter_is_noise_except_in_cjk():
     assert join_lines([(10, "Oh.", .9)], "en") == "Oh."
     assert join_lines([(10, "好", .9)], "zh") == "好"
     assert join_lines([(10, "응.", .9)], "ko") == "응."
+
+
+def test_thai_joins_without_spaces():
+    assert join_lines([(10, "สวัสดี", .9), (30, "ครับ", .9)], "th") == "สวัสดีครับ"
+
+
+def test_one_thai_character_can_be_a_line():
+    assert join_lines([(10, "ค", .9)], "th") == "ค"
+
+
+@pytest.mark.parametrize("key", [it.key for it in models.OCR if it.key != "main"])
+def test_every_extra_reader_is_known_to_rapidocr(key):
+    from rapidocr import LangRec, ModelType, OCRVersion
+
+    version, lang, size = ocr._REC[key]
+    assert OCRVersion(version) and LangRec(lang) and ModelType(size)
