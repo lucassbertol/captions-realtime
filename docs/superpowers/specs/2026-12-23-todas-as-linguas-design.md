@@ -292,3 +292,13 @@ continua sem tradução.
   tr base, uk small, vi small, zh small`.
 - Resultado: **modo áudio 40 línguas** (essas 39 + inglês), **modo de tela 50**,
   **destino 37**.
+
+## Ajustes da implementação (2026-12-24)
+
+- **Georgiano sai do app:** o modelo "ka" do RapidOCR é de canarês, não de
+  georgiano; não há leitor de georgiano. E ele já não passou no Whisper.
+- **Vietnamita sai do modo de tela:** o leitor principal perde as vogais com tom
+  ("Cảm ơn bạn" → "Cm ơn bn") e o leitor latino foi pior. Continua no áudio e
+  como destino.
+- Leitor latino não foi adicionado: leu pior que o principal em vi, cs, pl, tr, ro.
+- Resultado: **tela 48**, áudio 40, destino 37.
