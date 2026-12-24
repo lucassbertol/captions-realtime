@@ -1,4 +1,5 @@
 import difflib
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -94,3 +95,22 @@ def test_every_extra_reader_is_known_to_rapidocr(key):
 
     version, lang, size = ocr._REC[key]
     assert OCRVersion(version) and LangRec(lang) and ModelType(size)
+
+
+@pytest.mark.parametrize("word", ["मैं", "जी", "है।", "हाँ।", "हो."])
+def test_short_devanagari_line_is_not_noise(word):
+    assert join_lines([(10, word, .9)], "hi") == word
+
+
+@pytest.mark.parametrize("src,expected", [("ar", "يمين يسار"), ("fa", "يمين يسار"),
+                                          ("en", "يسار يمين")])
+def test_boxes_on_one_line_follow_the_reading_direction(src, expected):
+    def box(x, y):
+        return np.array([[x, y], [x + 100, y], [x + 100, y + 40], [x, y + 40]], float)
+
+    out = SimpleNamespace(boxes=[box(100, 30), box(400, 32)], txts=("يسار", "يمين"),
+                          scores=(.9, .9))
+    reader = object.__new__(ocr.SubtitleReader)  # no models needed
+    reader.src = src
+    reader.engine = lambda img, **kw: out
+    assert reader.read(np.zeros((110, 640, 4), np.uint8)) == expected
