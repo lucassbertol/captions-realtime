@@ -91,7 +91,9 @@ class Streamer:
 
     def _clean(self, text: str) -> str:
         low = text.lower().replace("i\u0307", "i")  # Turkish "İ" lowers to i + dot
-        if low.strip(" !") in HALLUCINATIONS or low in HALLUCINATIONS:
+        bare = low.strip(" !").rstrip(" .…!")  # Whisper usually adds the period
+        if low.strip(" !") in HALLUCINATIONS or low in HALLUCINATIONS or \
+                (len(bare.split()) > 1 and bare in HALLUCINATIONS):
             rms = float(np.sqrt(np.mean(self.buf ** 2))) if len(self.buf) else 0
             if rms < 3 * self.rms_thresh:
                 return ""

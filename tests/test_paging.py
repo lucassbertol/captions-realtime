@@ -70,3 +70,20 @@ def test_page_by_chars():
     assert current_page_chars("短い。", 6) == "短い。"
     assert current_page_chars("ABCDEFG", 0) == "ABCDEFG"
     assert current_page_chars("", 6) == ""
+
+
+def test_char_pages_never_start_with_a_combining_mark():
+    import unicodedata
+
+    text = "สวัสดีครับยินดีต้อนรับสู่ภาพยนตร์ที่นี่"
+    n = 4
+    assert any(unicodedata.category(text[i]).startswith("M")
+               for i in range(n, len(text), n))  # the plain cut would land on a mark
+    starts = []
+    for end in range(1, len(text) + 1):  # the text grows as it is recognized
+        start = end - len(current_page_chars(text[:end], n))
+        if start not in starts:
+            starts.append(start)
+    pages = [text[a:b] for a, b in zip(starts, starts[1:] + [len(text)])]
+    assert "".join(pages) == text
+    assert not [p for p in pages if unicodedata.category(p[0]).startswith("M")]

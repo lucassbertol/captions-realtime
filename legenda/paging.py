@@ -9,6 +9,7 @@ Counting inside the current sentence keeps the subtitle steady while the
 recognizer keeps refining earlier sentences.
 """
 import re
+import unicodedata
 
 
 def split_sentences(text: str) -> list[str]:
@@ -39,7 +40,10 @@ def current_page_chars(text: str, max_chars: int) -> str:
     last = sentences[-1]
     if max_chars <= 0 or len(last) <= max_chars:
         return last
-    return last[(len(last) - 1) // max_chars * max_chars:]
+    cut = (len(last) - 1) // max_chars * max_chars
+    while cut and unicodedata.category(last[cut]).startswith("M"):
+        cut -= 1  # keep Thai vowel and tone marks with their consonant
+    return last[cut:]
 
 
 def page_key(text: str, max_words: int) -> tuple[int, int] | None:

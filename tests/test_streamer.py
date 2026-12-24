@@ -216,3 +216,24 @@ def test_turkish_dotted_capital_is_still_filtered():
     # "İ".lower() is "i" plus a combining dot, unlike the listed "i"
     s = Streamer(lambda audio: [])
     assert s._clean("İzlediğiniz için teşekkürler") == ""
+
+
+def quiet_stream():
+    s = Streamer(lambda audio: [])
+    s.buf = speech(1.0, amp=0.012)  # quiet enough for the stock phrase filter
+    return s
+
+
+@pytest.mark.parametrize("phrase", [
+    "Obrigado por assistir.", "Inscreva-se no canal.", "Bedankt voor het kijken.",
+    "Dziękuję za uwagę.", "Cảm ơn các bạn đã theo dõi.", "Terima kasih telah menonton.",
+    "İzlediğiniz için teşekkürler.", "Obrigado por assistir…", "Altyazı M.K.",
+    "Продолжение следует...",
+])
+def test_punctuated_stock_phrases_are_filtered(phrase):
+    assert quiet_stream()._clean(phrase) == ""
+
+
+@pytest.mark.parametrize("word", ["So.", "You.", "Oh.", "Um…"])
+def test_single_words_with_period_are_kept(word):
+    assert quiet_stream()._clean(word) == word
