@@ -1,6 +1,7 @@
 import numpy as np
+import pytest
 
-from legenda.streamer import Streamer
+from legenda.streamer import HALLUCINATIONS, Streamer
 
 RATE = 16000
 
@@ -192,3 +193,26 @@ def test_multilingual_hallucinations_dropped_on_quiet_audio():
         s = Streamer(asr, rms_thresh=0.008)
         ev = feed_in_chunks(s, np.concatenate([speech(1.0, amp=0.012), silence(0.7)]))
         assert all(t != phrase for _, t in ev), phrase
+
+
+STOCK_PHRASES = [
+    "legendas pela comunidade amara.org", "obrigado por assistir", "inscreva-se no canal",
+    "ondertitels ingediend door de amara.org gemeenschap", "bedankt voor het kijken",
+    "napisy stworzone przez społeczność amara.org", "dziękuję za uwagę",
+    "altyazı m.k.", "izlediğiniz için teşekkürler",
+    "дякую за перегляд",
+    "hãy subscribe cho kênh ghiền mì gõ để không bỏ lỡ những video hấp dẫn",
+    "cảm ơn các bạn đã theo dõi", "terima kasih telah menonton",
+    "ترجمة نانسي قنقر", "اشتركوا في القناة",
+]
+
+
+@pytest.mark.parametrize("phrase", STOCK_PHRASES)
+def test_stock_phrases_of_new_languages_are_listed(phrase):
+    assert phrase.lower() in HALLUCINATIONS
+
+
+def test_turkish_dotted_capital_is_still_filtered():
+    # "İ".lower() is "i" plus a combining dot, unlike the listed "i"
+    s = Streamer(lambda audio: [])
+    assert s._clean("İzlediğiniz için teşekkürler") == ""

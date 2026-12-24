@@ -41,10 +41,10 @@ Portuguese, with their meaning in parentheses.
 There are two modes:
 
 - **Ouvir o áudio** (listen to the audio). It listens to the PC's sound, recognizes speech in
-  9 languages, and shows the translation in the language you pick (Brazilian Portuguese by
+  40 languages, and shows the translation in the language you pick (Brazilian Portuguese by
   default) about 1 second after it is spoken.
 - **Ler legenda da tela** (read on-screen subtitles). It reads subtitles burned into the
-  video image in 9 languages, translates them into the language you pick, and draws the
+  video image in 48 languages, translates them into the language you pick, and draws the
   translation **over the original**.
 
 ## Highlights
@@ -148,22 +148,29 @@ the ones you don't use.
 
 ## Languages
 
-| Mode | Reads / listens to | Translates into |
+| Mode | Count | Languages |
 |---|---|---|
-| Audio | English, Spanish, French, German, Italian, Russian, Japanese, Chinese, Korean | Portuguese (BR), English, Spanish, French, German, Italian, Russian |
-| Screen reading | English, Spanish, French, German, Italian, Russian, Japanese, Chinese, Korean | Portuguese (BR), English, Spanish, French, German, Italian, Russian |
+| Screen reading (reads) | 48 | English, Spanish, French, German, Italian, Russian, Japanese, Chinese, Korean, Afrikaans, Albanian, Arabic, Basque, Belarusian, Bosnian, Bulgarian, Catalan, Croatian, Czech, Danish, Dutch, Estonian, Finnish, Galician, Greek, Hindi, Hungarian, Icelandic, Indonesian, Latvian, Lithuanian, Macedonian, Malay, Marathi, Norwegian, Persian, Polish, Portuguese, Romanian, Serbian, Slovak, Swahili, Swedish, Tagalog, Thai, Turkish, Ukrainian, Welsh |
+| Audio (listens to) | 40 | English, Spanish, French, German, Italian, Russian, Japanese, Chinese, Korean, Arabic, Bosnian, Bulgarian, Catalan, Croatian, Czech, Danish, Dutch, Estonian, Finnish, Galician, Greek, Hebrew, Hindi, Hungarian, Indonesian, Latvian, Lithuanian, Macedonian, Malay, Norwegian, Polish, Portuguese, Romanian, Slovak, Swedish, Tagalog, Thai, Turkish, Ukrainian, Vietnamese |
+| Targets (translates into, both modes) | 37 | Portuguese (BR), English, Spanish, French, German, Italian, Russian, Afrikaans, Albanian, Basque, Bosnian, Bulgarian, Catalan, Croatian, Czech, Danish, Dutch, Estonian, Finnish, Galician, Greek, Hebrew, Hungarian, Indonesian, Latvian, Lithuanian, Macedonian, Norwegian, Polish, Romanian, Serbian, Slovak, Swedish, Turkish, Ukrainian, Vietnamese, Welsh |
 
 In both modes, languages other than English are translated through English
 (for example Korean → English → Portuguese). In audio mode this makes the subtitle a little
 slower than with English speech.
 
+Some languages need the medium speech model or a larger one (Hebrew, Lithuanian and Latvian
+need large-v3-turbo). The window warns you when the chosen model is weak for the language.
+
 | Download | Size |
 |---|---|
 | English → Portuguese translator | 863 MB |
+| Translator for another language (e.g. Korean → English) | about 280 MB (~80 MB on disk) |
 | Subtitle reader (Chinese, Japanese, English and 40+ Latin-script languages) | 31 MB |
-| Korean / Russian reader | 13 MB / 7 MB |
-| Translator for another language (e.g. Korean → English) | ~280 MB (~80 MB on disk) |
+| Korean reader | 13 MB (plus the Subtitle reader) |
+| Cyrillic, Arabic, Devanagari, Greek or Thai reader | 7 to 8 MB each (plus the Subtitle reader) |
 | NVIDIA GPU acceleration (optional) | 1.3 GB |
+
+A single translator serves Croatian, Serbian and Bosnian.
 
 ## Which speech model?
 

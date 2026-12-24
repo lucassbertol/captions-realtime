@@ -69,3 +69,26 @@ def test_unspaced_original_paged_by_chars(overlay):
     assert o.pt == "bom tempo"
     o.set_original_spaced(True)
     o.clear()
+
+
+def test_thai_original_paged_by_chars(overlay):
+    o, _ = overlay
+    o.audio_mode()
+    o.set_style(30, True, 90, 150, max_words=3)
+    o.set_original_spaced(False)
+    thai = "สวัสดีครับยินดีต้อนรับ"
+    o.show_text("Olá, bem-vindo", thai, kind="final")
+    assert o.en == thai[(len(thai) - 1) // 6 * 6:]   # 2 * max_words characters per page
+    o.set_original_spaced(True)
+    o.clear()
+
+
+def test_hebrew_text_is_laid_out(overlay):
+    from PyQt5.QtGui import QFontMetrics
+
+    o, _ = overlay
+    o.audio_mode()
+    o.show_text("שלום וברוכים הבאים", "Welcome", kind="final")
+    assert o.lines
+    assert QFontMetrics(o.font).horizontalAdvance(o.lines[0]) > 0
+    o.clear()

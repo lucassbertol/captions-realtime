@@ -37,10 +37,10 @@ Tudo roda no seu PC, com modelos de código aberto. Depois de baixados, ele func
 
 São dois modos:
 
-- **Ouvir o áudio.** Ouve o som do PC, reconhece a fala em 9 línguas e mostra a tradução
+- **Ouvir o áudio.** Ouve o som do PC, reconhece a fala em 40 línguas e mostra a tradução
   na língua que você escolher (português do Brasil por padrão) cerca de 1 segundo depois
   da fala.
-- **Ler legenda da tela.** Lê a legenda que já vem gravada na imagem do vídeo, em 9 línguas,
+- **Ler legenda da tela.** Lê a legenda que já vem gravada na imagem do vídeo, em 48 línguas,
   traduz para a língua que você escolher e mostra a tradução **cobrindo a original**.
 
 ## Destaques
@@ -135,22 +135,29 @@ modelos, onde dá para baixar outros ou remover os que não usa.
 
 ## Línguas
 
-| Modo | Lê / ouve | Traduz para |
+| Modo | Quantas | Línguas |
 |---|---|---|
-| Áudio | Inglês, espanhol, francês, alemão, italiano, russo, japonês, chinês, coreano | Português (BR), inglês, espanhol, francês, alemão, italiano, russo |
-| Leitura de tela | Inglês, espanhol, francês, alemão, italiano, russo, japonês, chinês, coreano | Português (BR), inglês, espanhol, francês, alemão, italiano, russo |
+| Leitura de tela (lê) | 48 | Inglês, espanhol, francês, alemão, italiano, russo, japonês, chinês, coreano, africâner, albanês, árabe, basco, bielorrusso, bósnio, búlgaro, catalão, croata, dinamarquês, eslovaco, estoniano, finlandês, galego, galês, grego, hindi, holandês, húngaro, indonésio, islandês, letão, lituano, macedônio, malaio, marati, norueguês, persa, polonês, português, romeno, sérvio, suaíli, sueco, tagalo, tailandês, tcheco, turco, ucraniano |
+| Áudio (ouve) | 40 | Inglês, espanhol, francês, alemão, italiano, russo, japonês, chinês, coreano, árabe, bósnio, búlgaro, catalão, croata, dinamarquês, eslovaco, estoniano, finlandês, galego, grego, hebraico, hindi, holandês, húngaro, indonésio, letão, lituano, macedônio, malaio, norueguês, polonês, português, romeno, sueco, tagalo, tailandês, tcheco, turco, ucraniano, vietnamita |
+| Destino (traduz para, nos dois modos) | 37 | Português (BR), inglês, espanhol, francês, alemão, italiano, russo, africâner, albanês, basco, bósnio, búlgaro, catalão, croata, dinamarquês, eslovaco, estoniano, finlandês, galego, galês, grego, hebraico, holandês, húngaro, indonésio, letão, lituano, macedônio, norueguês, polonês, romeno, sérvio, sueco, tcheco, turco, ucraniano, vietnamita |
 
 Nos dois modos, línguas diferentes do inglês passam pelo inglês
 (por exemplo, coreano → inglês → português). No áudio, isso deixa a legenda um pouco mais
 lenta que com fala em inglês.
 
+Algumas línguas pedem o modelo de voz medium ou maior (hebraico, lituano e letão pedem o
+large-v3-turbo). A janela avisa quando o modelo escolhido é fraco para a língua.
+
 | Download | Tamanho |
 |---|---|
 | Tradutor inglês → português | 863 MB |
+| Tradutor de outra língua (ex.: coreano → inglês) | cerca de 280 MB (ocupa ~80 MB no disco) |
 | Leitor de legendas (chinês, japonês, inglês e 40+ línguas latinas) | 31 MB |
-| Leitor de coreano / de russo | 13 MB / 7 MB |
-| Tradutor de outra língua (ex.: coreano → inglês) | ~280 MB (ocupa ~80 MB no disco) |
+| Leitor de coreano | 13 MB (mais o Leitor de legendas) |
+| Leitor de cirílico, árabe, devanágari, grego ou tailandês | 7 a 8 MB cada (mais o Leitor de legendas) |
 | Aceleração por placa NVIDIA (opcional) | 1,3 GB |
+
+Um mesmo tradutor serve croata, sérvio e bósnio.
 
 ## Qual modelo de voz?
 

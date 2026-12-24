@@ -32,6 +32,14 @@ HALLUCINATIONS = {
     "subtítulos realizados por la comunidad de amara.org", "gracias por ver el video.",
     "sous-titres réalisés para la communauté d'amara.org", "sous-titrage st' 501",
     "sottotitoli creati dalla comunità amara.org", "grazie per la visione",
+    "legendas pela comunidade amara.org", "obrigado por assistir", "inscreva-se no canal",
+    "ondertitels ingediend door de amara.org gemeenschap", "bedankt voor het kijken",
+    "napisy stworzone przez społeczność amara.org", "dziękuję za uwagę",
+    "altyazı m.k.", "izlediğiniz için teşekkürler",
+    "дякую за перегляд",
+    "hãy subscribe cho kênh ghiền mì gõ để không bỏ lỡ những video hấp dẫn",
+    "cảm ơn các bạn đã theo dõi", "terima kasih telah menonton",
+    "ترجمة نانسي قنقر", "اشتركوا في القناة",
 }
 
 
@@ -82,8 +90,8 @@ class Streamer:
         self.prev_words: list[str] = []
 
     def _clean(self, text: str) -> str:
-        if text.lower().strip(" !") in HALLUCINATIONS or \
-                text.lower() in HALLUCINATIONS:
+        low = text.lower().replace("i\u0307", "i")  # Turkish "İ" lowers to i + dot
+        if low.strip(" !") in HALLUCINATIONS or low in HALLUCINATIONS:
             rms = float(np.sqrt(np.mean(self.buf ** 2))) if len(self.buf) else 0
             if rms < 3 * self.rms_thresh:
                 return ""
