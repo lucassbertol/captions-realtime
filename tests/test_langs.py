@@ -60,10 +60,11 @@ def test_speech_models_by_language():
 
 
 def test_lists_have_spec_sizes():
-    assert (len(langs.SCREEN_SOURCES), len(langs.AUDIO_SOURCES), len(langs.TARGETS)) == (49, 40, 37)
+    assert (len(langs.SCREEN_SOURCES), len(langs.AUDIO_SOURCES), len(langs.TARGETS)) == (48, 40, 37)
     assert set(langs.SCREEN_SOURCES) | set(langs.AUDIO_SOURCES) == set(langs.SOURCES)
     assert "he" in langs.AUDIO_SOURCES and "he" not in langs.SCREEN_SOURCES
     assert "sr" in langs.SCREEN_SOURCES and "sr" not in langs.AUDIO_SOURCES
+    assert "vi" in langs.AUDIO_SOURCES and "vi" not in langs.SCREEN_SOURCES
     assert "hy" not in langs.SOURCES and "bn" not in langs.SOURCES
 
 

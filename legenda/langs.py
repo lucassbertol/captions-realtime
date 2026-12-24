@@ -21,9 +21,10 @@ MIN_MODEL = {
 }
 
 # languages with a screen reader. he and ka have none (PaddleOCR's "ka" model reads Kannada);
-# he stays in the audio mode, ka has no other mode and is left out
+# he stays in the audio mode, ka has no other mode and is left out. vi is audio only too:
+# the main reader's dictionary lacks the tone vowels
 _SCREEN_CODES = set(_FIRST_SOURCES) | set("""af ar be bg bs ca cs cy da el et eu fa fi gl hi hr hu
-    id is lt lv mk mr ms nl no pl pt ro sk sq sr sv sw th tl tr uk vi""".split())
+    id is lt lv mk mr ms nl no pl pt ro sk sq sr sv sw th tl tr uk""".split())
 _AUDIO_CODES = {"en"} | set(MIN_MODEL)
 _TARGET_CODES = set(_FIRST_TARGETS) | set("""af bg bs ca cs cy da el et eu fi gl he hr hu id lt lv
     mk nl no pl ro sk sq sr sv tr uk vi""".split())
