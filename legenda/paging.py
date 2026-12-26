@@ -30,6 +30,9 @@ def current_page(text: str, max_words: int) -> str:
     return " ".join(words[start:])
 
 
+_THAI_LEADING = frozenset("เแโใไ")  # vowels written before their consonant
+
+
 def current_page_chars(text: str, max_chars: int) -> str:
     """current_page for languages without spaces (Japanese, Chinese): the last
     sentence, counted in characters instead of words."""
@@ -38,11 +41,13 @@ def current_page_chars(text: str, max_chars: int) -> str:
     if not sentences:
         return ""
     last = sentences[-1]
-    if max_chars <= 0 or len(last) <= max_chars:
+    # Thai vowel and tone marks take no width: count only the letters
+    letters = [i for i, c in enumerate(last) if not unicodedata.category(c).startswith("M")]
+    if max_chars <= 0 or len(letters) <= max_chars:
         return last
-    cut = (len(last) - 1) // max_chars * max_chars
-    while cut and unicodedata.category(last[cut]).startswith("M"):
-        cut -= 1  # keep Thai vowel and tone marks with their consonant
+    cut = letters[(len(letters) - 1) // max_chars * max_chars]
+    if cut and last[cut - 1] in _THAI_LEADING:
+        cut -= 1  # the vowel is written before its consonant: keep them together
     return last[cut:]
 
 

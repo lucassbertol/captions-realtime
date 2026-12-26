@@ -87,3 +87,14 @@ def test_char_pages_never_start_with_a_combining_mark():
     pages = [text[a:b] for a, b in zip(starts, starts[1:] + [len(text)])]
     assert "".join(pages) == text
     assert not [p for p in pages if unicodedata.category(p[0]).startswith("M")]
+
+
+def test_thai_marks_do_not_count_toward_page_size():
+    # 23 code points but only 17 letters: vowel and tone marks take no width
+    text = "สถานีรถไฟอยู่ที่ไหนครับ"
+    assert current_page_chars(text, 18) == text
+
+
+def test_thai_leading_vowel_stays_with_its_consonant():
+    # เ แ โ ใ ไ are written before the consonant they belong to
+    assert current_page_chars("กกกไห", 4) == "ไห"
