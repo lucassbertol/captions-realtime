@@ -15,7 +15,7 @@ import numpy as np
 
 Seg = tuple[float, float, str]
 # marks that end a sentence, Western and CJK (Japanese/Chinese full-width)
-SENTENCE_END = (".", "!", "?", "。", "！", "？")
+SENTENCE_END = (".", "!", "?", "。", "！", "？", "؟", "।")  # ؟ Arabic and Persian, । Hindi and Marathi
 TranscribeFn = Callable[[np.ndarray], list[Seg]]
 
 # Whisper tends to "hear" these on near-silence / music
@@ -142,7 +142,7 @@ class Streamer:
                 # otherwise after all but the (still growing) last segment
                 n = len(segs) - 1
                 for i in range(len(segs) - 2, -1, -1):
-                    if segs[i][2].strip().endswith((".", "!", "?")):
+                    if _ends_sentence(segs[i]):
                         n = i + 1
                         break
                 done, rest = segs[:n], segs[n:]

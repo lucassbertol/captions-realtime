@@ -98,3 +98,9 @@ def test_thai_marks_do_not_count_toward_page_size():
 def test_thai_leading_vowel_stays_with_its_consonant():
     # เ แ โ ใ ไ are written before the consonant they belong to
     assert current_page_chars("กกกไห", 4) == "ไห"
+
+
+def test_arabic_and_devanagari_marks_end_a_sentence():
+    assert current_page("أين محطة القطار؟ لا أعرف", 9) == "لا أعرف"
+    assert current_page("मैं नहीं जानता। धन्यवाद", 9) == "धन्यवाद"
+    assert page_key("أين محطة القطار؟ لا", 9) == (2, 0)

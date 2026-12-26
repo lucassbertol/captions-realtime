@@ -13,14 +13,14 @@ import unicodedata
 
 
 def split_sentences(text: str) -> list[str]:
-    return [s for s in re.split(r"(?<=[.!?…])\s+", " ".join(text.split())) if s]
+    return [s for s in re.split(r"(?<=[.!?…؟।])\s+", " ".join(text.split())) if s]
 
 
 def current_page(text: str, max_words: int) -> str:
     words = text.split()
     if max_words <= 0:
         return " ".join(words)
-    sentences = [s for s in re.split(r"(?<=[.!?…])\s+", " ".join(words)) if s]
+    sentences = [s for s in re.split(r"(?<=[.!?…؟।])\s+", " ".join(words)) if s]
     if not sentences:
         return ""
     words = sentences[-1].split()
@@ -37,7 +37,7 @@ def current_page_chars(text: str, max_chars: int) -> str:
     """current_page for languages without spaces (Japanese, Chinese): the last
     sentence, counted in characters instead of words."""
     text = "".join(text.split())
-    sentences = [s for s in re.split(r"(?<=[.!?…。！？])", text) if s]
+    sentences = [s for s in re.split(r"(?<=[.!?…。！？؟।])", text) if s]
     if not sentences:
         return ""
     last = sentences[-1]
@@ -58,7 +58,7 @@ def page_key(text: str, max_words: int) -> tuple[int, int] | None:
     max_words), not when the recognizer corrects a word in place, so the
     overlay knows when to roll the old subtitle up and give it reading time.
     """
-    sentences = [s for s in re.split(r"(?<=[.!?…])\s+", " ".join(text.split())) if s]
+    sentences = [s for s in re.split(r"(?<=[.!?…؟।])\s+", " ".join(text.split())) if s]
     if not sentences:
         return None
     n = len(sentences[-1].split())

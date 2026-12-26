@@ -11,7 +11,7 @@ from typing import Callable, Optional
 
 
 def split_sentences(text: str) -> list[str]:
-    return [s.strip() for s in re.split(r"(?<=[.!?])\s+|(?<=[。！？])", text.strip()) if s.strip()]
+    return [s.strip() for s in re.split(r"(?<=[.!?؟।])\s+|(?<=[。！？])", text.strip()) if s.strip()]
 
 
 def _opus_fn(item, device: str, prefix: str = "") -> Callable[[str], str]:

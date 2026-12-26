@@ -72,3 +72,9 @@ def test_prefix_only_on_english_to_target_step(monkeypatch):
     calls.clear()
     translate.make_translator("en", "hr", "cpu")
     assert calls == [("opus-en-hbs", ">>hrv<<")]
+
+
+def test_split_sentences_arabic_and_devanagari_marks():
+    # ؟ is the Arabic/Persian question mark; । ends a sentence in Hindi and Marathi
+    assert split_sentences("أين محطة القطار؟ لا أعرف.") == ["أين محطة القطار؟", "لا أعرف."]
+    assert split_sentences("मैं नहीं जानता। धन्यवाद।") == ["मैं नहीं जानता।", "धन्यवाद।"]

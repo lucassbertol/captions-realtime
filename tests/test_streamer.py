@@ -237,3 +237,10 @@ def test_punctuated_stock_phrases_are_filtered(phrase):
 @pytest.mark.parametrize("word", ["So.", "You.", "Oh.", "Um…"])
 def test_single_words_with_period_are_kept(word):
     assert quiet_stream()._clean(word) == word
+
+
+def test_arabic_and_devanagari_marks_end_a_sentence():
+    from legenda.streamer import _ends_sentence
+    assert _ends_sentence((0.0, 1.0, "أين محطة القطار؟"))
+    assert _ends_sentence((0.0, 1.0, "मैं नहीं जानता।"))
+    assert not _ends_sentence((0.0, 1.0, "أين محطة"))
