@@ -308,11 +308,11 @@ def _ssl_context() -> ssl.SSLContext:
 _CTX = None
 
 
-def _open(url: str, timeout: int):
+def _open(url: str, timeout: int, method: str = "GET"):
     global _CTX
     _CTX = _CTX or _ssl_context()
-    return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout,
-                                  context=_CTX)
+    return urllib.request.urlopen(urllib.request.Request(url, headers=UA, method=method),
+                                  timeout=timeout, context=_CTX)
 
 
 def _get_json(url: str):
