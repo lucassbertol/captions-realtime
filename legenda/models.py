@@ -17,9 +17,7 @@ import hashlib
 import json
 import os
 import shutil
-import ssl
 import threading
-import urllib.request
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -288,9 +286,11 @@ def require(item: Item) -> Path:
 
 # ---------- downloads ----------
 
-def _ssl_context() -> ssl.SSLContext:
+def _ssl_context():
     """Trust the system certificates *and* certifi's: the Python bundled in the
     AppImage does not know where this distro keeps its certificates."""
+    import ssl
+
     ctx = ssl.create_default_context()
     for f in ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
               "/etc/ssl/ca-bundle.pem", "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"):
@@ -309,6 +309,9 @@ _CTX = None
 
 
 def _open(url: str, timeout: int, method: str = "GET"):
+    # imported here: urllib.request (http.client, email) costs ~0.5 s at startup
+    import urllib.request
+
     global _CTX
     _CTX = _CTX or _ssl_context()
     return urllib.request.urlopen(urllib.request.Request(url, headers=UA, method=method),
